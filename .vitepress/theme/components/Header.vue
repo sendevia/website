@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, onUnmounted, reactive } from "vue";
-import { useRafFn, useElementHover } from "@vueuse/core";
+import { useElementHover } from "@vueuse/core";
 import { useData } from "vitepress";
 import { isClient } from "../utils/env";
 
@@ -24,7 +24,7 @@ const CSS_TOKENS = {
 
 /** 轮播时序配置 */
 const carouselTiming = reactive({
-  duration: 5000,
+  duration: 4000,
   animationNormal: 600,
   animationFast: 300,
 });
@@ -36,7 +36,6 @@ const isHovering = useElementHover(headerRef);
 /** 图片数据与缓存 */
 const blobCache = reactive(new Map<string, string>());
 const virtualIndex = ref(0);
-const remainingTime = ref(carouselTiming.duration);
 const isFastForwarding = ref(false);
 const isAnimating = ref(false);
 
@@ -53,14 +52,7 @@ const animationDuration = computed(() =>
   isFastForwarding.value ? carouselTiming.animationFast : carouselTiming.animationNormal,
 );
 
-/** 计算环形进度条百分比 */
-const progress = computed(() => {
-  if (!hasMultiple.value) return 0;
-  if (isFastForwarding.value) return 100;
-  return ((carouselTiming.duration - remainingTime.value) / carouselTiming.duration) * 100;
-});
-
-/** 获取真实的索引（对总数取模） */
+/** 计算真实的索引（对总数取模） */
 const currentRealIndex = computed(() => {
   if (totalCount.value === 0) return 0;
   return ((virtualIndex.value % totalCount.value) + totalCount.value) % totalCount.value;
@@ -150,18 +142,29 @@ const slotStates = computed(() => {
   });
 });
 
-/** 自动轮播计时器 */
-const { pause, resume } = useRafFn(
-  ({ delta }) => {
-    if (!hasMultiple.value || isAnimating.value || isFastForwarding.value || isHovering.value)
+/** 自动翻页定时器 */
+let autoAdvanceTimer: ReturnType<typeof setTimeout> | null = null;
+
+function cancelAutoAdvance() {
+  if (autoAdvanceTimer) {
+    clearTimeout(autoAdvanceTimer);
+    autoAdvanceTimer = null;
+  }
+}
+
+function scheduleAutoAdvance() {
+  if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
+  if (!hasMultiple.value) return;
+  autoAdvanceTimer = setTimeout(async () => {
+    autoAdvanceTimer = null;
+    if (!hasMultiple.value || isFastForwarding.value || isAnimating.value || isHovering.value) {
+      scheduleAutoAdvance();
       return;
-    remainingTime.value -= delta;
-    if (remainingTime.value <= 0) {
-      step(1).then(() => (remainingTime.value = carouselTiming.duration));
     }
-  },
-  { immediate: false },
-);
+    await step(1);
+    scheduleAutoAdvance();
+  }, carouselTiming.duration);
+}
 
 /**
  * 跳转到指定索引
@@ -182,7 +185,7 @@ const jumpTo = async (targetIdx: number) => {
     if (currentRealIndex.value !== targetIdx) await run();
     else {
       isFastForwarding.value = false;
-      remainingTime.value = carouselTiming.duration;
+      scheduleAutoAdvance();
     }
   };
   await run();
@@ -195,38 +198,35 @@ const jumpTo = async (targetIdx: number) => {
 const handleNav = async (dir: 1 | -1) => {
   if (isFastForwarding.value || !hasMultiple.value || isAnimating.value) return;
   await step(dir);
-  remainingTime.value = carouselTiming.duration;
+  scheduleAutoAdvance();
 };
 
 watch(
   impressionList,
   async (newList) => {
-    remainingTime.value = carouselTiming.duration;
     virtualIndex.value = 0;
-    pause();
+    cancelAutoAdvance();
     await cacheImages(newList);
-    if (hasMultiple.value && isClient()) resume();
+    scheduleAutoAdvance();
   },
   { immediate: true },
 );
 
 onMounted(() => {
-  if (isClient()) {
-    carouselTiming.duration = parseTimeToken(CSS_TOKENS.DURATION, carouselTiming.duration);
-    carouselTiming.animationNormal = parseTimeToken(
-      CSS_TOKENS.ANIMATION_NORMAL,
-      carouselTiming.animationNormal,
-    );
-    carouselTiming.animationFast = parseTimeToken(
-      CSS_TOKENS.ANIMATION_FAST,
-      carouselTiming.animationFast,
-    );
-    remainingTime.value = carouselTiming.duration;
-    if (hasMultiple.value) resume();
-  }
+  carouselTiming.duration = parseTimeToken(CSS_TOKENS.DURATION, carouselTiming.duration);
+  carouselTiming.animationNormal = parseTimeToken(
+    CSS_TOKENS.ANIMATION_NORMAL,
+    carouselTiming.animationNormal,
+  );
+  carouselTiming.animationFast = parseTimeToken(
+    CSS_TOKENS.ANIMATION_FAST,
+    carouselTiming.animationFast,
+  );
+  scheduleAutoAdvance();
 });
 
 onUnmounted(() => {
+  cancelAutoAdvance();
   blobCache.forEach((url) => url.startsWith("blob:") && URL.revokeObjectURL(url));
   blobCache.clear();
 });
@@ -234,7 +234,7 @@ onUnmounted(() => {
 
 <template>
   <Transition name="header" mode="in-out" appear>
-    <header ref="headerRef" class="Header">
+    <header ref="headerRef" class="Header" :class="{ 'is-hovering': isHovering }">
       <div class="carousel-container" :impression-color="frontmatter.color">
         <template v-if="hasMultiple">
           <div class="stage" :style="{ '--carousel-duration': `${animationDuration}ms` }">
@@ -246,7 +246,10 @@ onUnmounted(() => {
             <button type="button" class="prev" title="上一张" @click="handleNav(-1)"></button>
             <button type="button" class="next" title="下一张" @click="handleNav(1)"></button>
           </div>
-          <div class="indicators" :style="{ '--dot-progress': `${progress}%` }">
+          <div
+            class="indicators"
+            :style="{ '--progress-duration': `${carouselTiming.duration}ms` }"
+          >
             <button
               v-for="(_, idx) in impressionList"
               :key="idx"

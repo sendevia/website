@@ -1,5 +1,16 @@
 @use "../Mixin";
 
+/** 进度条填充动画 */
+@keyframes progress-fill {
+  from {
+    width: 0%;
+  }
+
+  to {
+    width: 100%;
+  }
+}
+
 .header-enter-active,
 .header-leave-active {
   transition:
@@ -237,6 +248,7 @@
 
       button {
         border: none;
+        outline: none;
         padding: 0;
         width: 50%;
         height: 100%;
@@ -284,11 +296,10 @@
             top: 0;
             left: 0;
             border-radius: var(--md-sys-shape-corner-full);
-            width: max(var(--dot-progress, 0%), 8px);
             height: 100%;
+            min-width: 8px;
             background-color: var(--md-sys-color-secondary-container);
-            transition: width var(--md-sys-motion-spring-fast-spatial-duration)
-              var(--md-sys-motion-spring-fast-spatial);
+            animation: progress-fill var(--progress-duration) both;
             content: "";
           }
 
@@ -317,5 +328,10 @@
 
   @media screen and (width <= 600px) {
     grid-column: span 4;
+  }
+
+  /** hover 时暂停进度条动画 */
+  &.is-hovering .indicators .dot.active::after {
+    animation-play-state: paused;
   }
 }
