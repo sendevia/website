@@ -5,6 +5,9 @@ FROM node:trixie-slim AS builder
 RUN apt-get update && apt-get install -y git \
     && rm -rf /var/lib/apt/lists/*
 
+# 启用 pnpm
+RUN corepack enable && corepack prepare pnpm@latest --activate
+
 # 设置工作目录
 WORKDIR /app
 
@@ -12,7 +15,7 @@ WORKDIR /app
 RUN git clone https://github.com/sendevia/website .
 
 # 安装依赖并构建
-RUN npm i && npm run docs:build
+RUN pnpm install --frozen-lockfile && pnpm run docs:build
 
 # 最终阶段
 FROM caddy:alpine AS final

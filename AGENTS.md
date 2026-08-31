@@ -17,18 +17,18 @@
 
 ## 命令
 
-| 命令                     | 用途                                                 |
-| ------------------------ | ---------------------------------------------------- |
-| `npm run docs:dev`       | 本地开发服务器                                       |
-| `npm run docs:build`     | 生产构建 → `.vitepress/dist/`                        |
-| `npm run docs:build-cf`  | 使用 `git fetch --unshallow` 构建（用于 Cloudflare） |
-| `npm run docs:preview`   | 本地预览生产构建结果                                 |
-| `npm run lint`           | Stylelint + ESLint + Prettier 全量检查与自动修复     |
-| `npm run lint:style`     | 仅运行 Stylelint 修复 SCSS 属性排序                  |
-| `npm run format`         | 自动格式化全部源文件                                 |
-| `npm run update-version` | **危险操作**：更新版本、提交、打标签并推送到远程仓库 |
+| 命令                  | 用途                                                 |
+| --------------------- | ---------------------------------------------------- |
+| `pnpm docs:dev`       | 本地开发服务器                                       |
+| `pnpm docs:build`     | 生产构建 → `.vitepress/dist/`                        |
+| `pnpm docs:build-cf`  | 使用 `git fetch --unshallow` 构建（用于 Cloudflare） |
+| `pnpm docs:preview`   | 本地预览生产构建结果                                 |
+| `pnpm lint`           | Stylelint + Oxlint + Prettier 全量检查与自动修复     |
+| `pnpm lint:style`     | 仅运行 Stylelint 修复 SCSS 属性排序                  |
+| `pnpm format`         | 自动格式化全部源文件                                 |
+| `pnpm update-version` | **危险操作**：更新版本、提交、打标签并推送到远程仓库 |
 
-最终阶段必须只运行 `npm run lint` 除错。
+最终阶段必须只运行 `pnpm lint` 除错。
 
 ## 前端规范
 
@@ -74,7 +74,7 @@
 - **排版** — 引用 `mixin` 并使用 `@include Mixin.typescale-style("body-large")`，设置 `font-*`、`letter-spacing`、`line-height`；禁止手动写字号行高
 - **动效** — 使用 `var(--md-sys-motion-*)` 令牌
 - **文件头部** — 若使用了 `Mixin`，在文件顶部加 `@use "../Mixin";`（路径根据文件位置调整）
-- **属性排序自动化** — 项目使用 Stylelint + stylelint-order 自动排序 CSS 属性，规则见 `.stylelintrc.json`。运行 `npm run lint` 或 `npm run lint:style` 即可自动修复。
+- **属性排序自动化** — 项目使用 Stylelint + stylelint-order 自动排序 CSS 属性，规则见 `.stylelintrc.json`。运行 `pnpm lint` 或 `pnpm lint:style` 即可自动修复。
 
 ## 草稿文章
 
