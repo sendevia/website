@@ -1,16 +1,16 @@
 import { defineConfig } from "vitepress";
-import packageJson from "../package.json";
+import packageJson from "../package.json" with { type: "json" };
 
-import type { ThemeConfig } from "../types/types";
+import type { ThemeConfig } from "../types/types.ts";
 
 import { align } from "@mdit/plugin-align";
-import { anchor } from "./theme/utils/mdCustomAnchor";
+import { anchor } from "./theme/utils/mdCustomAnchor.ts";
 import { footnote } from "@mdit/plugin-footnote";
 import { imgMark } from "@mdit/plugin-img-mark";
-import { sectionWrapper } from "./theme/utils/mdSectionWrapper";
-import { symbol } from "./theme/utils/mdSymbol";
+import { sectionWrapper } from "./theme/utils/mdSectionWrapper.ts";
+import { symbol } from "./theme/utils/mdSymbol.ts";
 import { tab } from "@mdit/plugin-tab";
-import { table } from "./theme/utils/mdTable";
+import { table } from "./theme/utils/mdTable.ts";
 import { tasklist } from "@mdit/plugin-tasklist";
 
 export default defineConfig<ThemeConfig>({

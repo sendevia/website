@@ -2,6 +2,7 @@
   "name": "sendevia-website",
   "private": true,
   "version": "26.7.475",
+  "type": "module",
   "packageManager": "pnpm@11.3.0",
   "scripts": {
     "update-version": "bash ./scripts/update-version.sh",
