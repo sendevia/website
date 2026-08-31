@@ -21,7 +21,7 @@ interface ElementWidthObserverConfig {
 function generateVariableName(selector: string): string {
   // 移除特殊字符，用连字符连接
   let name = selector
-    .replace(/[#\.\s>+~\[\]="']/g, "-")
+    .replace(/[#.\s>+~[\]="']/g, "-")
     .replace(/--+/g, "-")
     .replace(/^-|-$/g, "")
     .toLowerCase();
