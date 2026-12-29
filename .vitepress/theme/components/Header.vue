@@ -64,7 +64,7 @@ function getGradientUrl(url: string): string {
 async function cacheImages(urls: string[]): Promise<void> {
   if (!isClient()) return;
 
-  const allUrls = urls.flatMap((url) => [url, getGradientUrl(url)]);
+  const allUrls = urls.length === 1 ? [urls[0], getGradientUrl(urls[0])] : urls;
   const uncached = allUrls.filter((url) => !blobCache.has(url));
 
   await Promise.all(
@@ -124,7 +124,7 @@ function cancelAutoAdvance(): void {
 /** 调度下一轮自动翻页 */
 function scheduleAutoAdvance(): void {
   if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
-  if (!hasMultiple.value) return;
+  if (!isClient() || !hasMultiple.value) return;
   autoAdvanceTimer = setTimeout(async () => {
     autoAdvanceTimer = null;
     if (!hasMultiple.value || isFastForwarding.value || isAnimating.value || isHovering.value) {

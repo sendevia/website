@@ -19,7 +19,7 @@ const postStore = usePostStore();
 const themeStore = useThemeStore();
 const isRedirecting = ref(false);
 const pageTitle = useTitle();
-const randomGreeting = ref(getFormattedRandomPhrase());
+const randomGreeting = ref("你好，欢迎来访");
 const { isAboveBreakpoint } = useScreenWidth();
 
 /** 布局组件映射表 */
@@ -100,7 +100,7 @@ watch(
 watch(
   () => frontmatter.value.home,
   (isHome) => {
-    if (isHome) {
+    if (isHome && isClient()) {
       randomGreeting.value = getFormattedRandomPhrase();
     }
   },
@@ -116,8 +116,11 @@ function onAfterEnter(): void {
 }
 
 onMounted(() => {
-  if (isClient() && !route.path.startsWith("/p/")) {
-    void syncThemeColor();
+  if (isClient()) {
+    randomGreeting.value = getFormattedRandomPhrase();
+    if (!route.path.startsWith("/p/")) {
+      void syncThemeColor();
+    }
   }
 });
 </script>
@@ -128,7 +131,7 @@ onMounted(() => {
       <Teleport to="body">
         <m3e-theme
           :color="themeStore.seedColor"
-          :scheme="themeStore.scheme"
+          :scheme="themeStore.resolvedScheme"
           variant="tonal-spot"
           motion="expressive"
         />
@@ -137,29 +140,32 @@ onMounted(() => {
         <NavBar />
         <AppBar v-if="!isAboveBreakpoint" />
         <SearchOverlay />
-        <Transition name="layout" mode="out-in" @after-enter="onAfterEnter">
-          <div id="content-flow" class="content-flow" :key="route.path">
-            <main v-if="frontmatter.home" class="home-content">
-              <div class="avatar-box">
-                <h3>
-                  {{ randomGreeting }}
-                </h3>
-                <img src="/assets/images/avatar_transparent.webp" alt="" aria-hidden="true" />
-                <span aria-hidden="true"></span>
-              </div>
-              <hgroup class="title">
-                <h1>欢迎访问 {{ site.title }}</h1>
-                <h4>这是一个{{ site.description }}</h4>
-              </hgroup>
-              <ArticleMasonry />
-            </main>
-            <component v-else :is="currentLayout" />
-            <ScrollToTop />
-            <Footer />
-          </div>
-        </Transition>
       </template>
     </ClientOnly>
+
+    <Transition v-if="!isRedirecting" name="layout" mode="out-in" @after-enter="onAfterEnter">
+      <div id="content-flow" class="content-flow" :key="route.path">
+        <main v-if="frontmatter.home" class="home-content">
+          <div class="avatar-box">
+            <h3>
+              {{ randomGreeting }}
+            </h3>
+            <img src="/assets/images/avatar_transparent.webp" alt="" aria-hidden="true" />
+            <span aria-hidden="true"></span>
+          </div>
+          <hgroup class="title">
+            <h1>欢迎访问 {{ site.title }}</h1>
+            <h4>这是一个{{ site.description }}</h4>
+          </hgroup>
+          <ArticleMasonry />
+        </main>
+        <component v-else :is="currentLayout" />
+        <ClientOnly>
+          <ScrollToTop />
+        </ClientOnly>
+        <Footer />
+      </div>
+    </Transition>
   </div>
 </template>
 

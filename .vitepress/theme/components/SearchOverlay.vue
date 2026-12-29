@@ -236,7 +236,14 @@ useEventListener(document, "keydown", handleKeydown);
               clear-label="清空搜索"
               @clear="handleClear"
             >
-              <m3e-icon slot="leading" name="search"></m3e-icon>
+              <m3e-icon-button
+                slot="leading"
+                variant="standard"
+                aria-label="关闭搜索"
+                @click="closeOverlay"
+              >
+                <m3e-icon name="arrow_back"></m3e-icon>
+              </m3e-icon-button>
               <input
                 :id="SEARCH_INPUT_ID"
                 ref="searchInput"
@@ -250,14 +257,6 @@ useEventListener(document, "keydown", handleKeydown);
                 :aria-label="`搜索文章，共 ${filteredPosts.length} 条结果`"
                 @input="activeIndex = -1"
               />
-              <m3e-icon-button
-                slot="trailing"
-                variant="standard"
-                aria-label="关闭搜索"
-                @click="closeOverlay"
-              >
-                <m3e-icon name="close"></m3e-icon>
-              </m3e-icon-button>
             </m3e-search-bar>
           </div>
 

@@ -5,7 +5,9 @@ import ToolCard from "../components/Tools/ToolCard.vue";
 <template>
   <Header />
   <main class="ToolsLayout">
-    <ToolCard id="msdl" />
+    <ClientOnly>
+      <ToolCard id="msdl" />
+    </ClientOnly>
   </main>
 </template>
 

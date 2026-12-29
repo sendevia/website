@@ -412,7 +412,7 @@ function handleCardClick(event: MouseEvent, url: string): void {
               </div>
             </div>
 
-            <div slot="content" class="card-body">
+            <div class="card-body">
               <h4 class="card-title">{{ item.title }}</h4>
               <p v-if="item.description" class="card-desc">{{ item.description }}</p>
             </div>
