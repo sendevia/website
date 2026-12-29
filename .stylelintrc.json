@@ -45,7 +45,7 @@
         ]
       },
       {
-        "emptyLineBefore": "always",
+        "emptyLineBefore": "never",
         "properties": [
           "position",
           "top",
@@ -59,7 +59,7 @@
         ]
       },
       {
-        "emptyLineBefore": "always",
+        "emptyLineBefore": "never",
         "properties": [
           "margin",
           "margin-top",
@@ -75,7 +75,7 @@
         ]
       },
       {
-        "emptyLineBefore": "always",
+        "emptyLineBefore": "never",
         "properties": [
           "border",
           "border-top",
@@ -101,7 +101,7 @@
         ]
       },
       {
-        "emptyLineBefore": "always",
+        "emptyLineBefore": "never",
         "properties": [
           "padding",
           "padding-top",
@@ -117,7 +117,7 @@
         ]
       },
       {
-        "emptyLineBefore": "always",
+        "emptyLineBefore": "never",
         "properties": [
           "width",
           "height",
@@ -129,7 +129,7 @@
         ]
       },
       {
-        "emptyLineBefore": "always",
+        "emptyLineBefore": "never",
         "properties": [
           "color",
           "font",
@@ -159,7 +159,7 @@
         ]
       },
       {
-        "emptyLineBefore": "always",
+        "emptyLineBefore": "never",
         "properties": [
           "background",
           "background-color",
@@ -173,11 +173,11 @@
         ]
       },
       {
-        "emptyLineBefore": "always",
+        "emptyLineBefore": "never",
         "properties": ["filter", "backdrop-filter"]
       },
       {
-        "emptyLineBefore": "always",
+        "emptyLineBefore": "never",
         "properties": [
           "list-style",
           "overflow",

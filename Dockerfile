@@ -1,5 +1,7 @@
 # 构建阶段：静态站点产物与目标架构无关，统一在宿主机原生架构构建以避免 QEMU 仿真开销。
-FROM --platform=$BUILDPLATFORM node:24-trixie-slim AS builder
+FROM --platform=$BUILDPLATFORM node:26-trixie-slim AS builder
+
+ENV CI=true
 
 # 安装 git（供 VitePress 读取提交历史生成文章最后更新时间）。
 RUN apt-get update && apt-get install -y --no-install-recommends git ca-certificates \
@@ -7,7 +9,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends git ca-certific
     && git config --global --add safe.directory /app
 
 # 直接安装与 package.json 中 packageManager 一致的 pnpm，避免依赖已从新版 Node 移除的 corepack。
-RUN npm install -g pnpm@11.3.0
+RUN npm install -g --allow-scripts=pnpm pnpm@12.31.0
 
 WORKDIR /app
 
@@ -21,7 +23,7 @@ COPY . .
 RUN pnpm run docs:build
 
 # 最终运行阶段
-FROM nginx:1.29-alpine-slim AS final
+FROM nginx:1.30-alpine-slim AS final
 
 # 构建期同步升级 Alpine 基础系统及已安装运行依赖，--no-cache 避免在镜像层中残留 apk 索引。
 RUN apk --no-cache upgrade
