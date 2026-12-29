@@ -205,6 +205,28 @@
     }
   }
 
+  .placeholder-card {
+    --m3e-card-shape: var(--md-sys-shape-corner-large);
+    --m3e-card-padding: 0;
+    --m3e-outlined-card-container-color: color-mix(
+      in srgb,
+      var(--md-sys-color-surface-container-low) 55%,
+      transparent
+    );
+    --m3e-outlined-card-outline-color: color-mix(
+      in srgb,
+      var(--md-sys-color-outline-variant) 75%,
+      transparent
+    );
+
+    flex: 1;
+    width: 100%;
+    min-height: 220px;
+    pointer-events: none;
+    animation: card-entrance var(--md-sys-motion-spring-default-spatial) backwards;
+    animation-delay: calc(var(--delay, 0) * 40ms);
+  }
+
   .page-navigator {
     display: flex;
     justify-content: center;

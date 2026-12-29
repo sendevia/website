@@ -47,7 +47,18 @@
     .search-bar {
       --m3e-search-bar-container-color: transparent;
 
+      border-radius: var(--md-sys-shape-corner-full);
       width: 100%;
+
+      &:has(input[slot="input"]:focus-visible) {
+        outline: 3px solid var(--md-sys-color-primary);
+        outline-offset: 2px;
+      }
+
+      input[slot="input"]:focus,
+      input[slot="input"]:focus-visible {
+        outline: none;
+      }
     }
   }
 
