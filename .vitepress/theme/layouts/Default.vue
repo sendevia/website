@@ -138,7 +138,7 @@ onMounted(() => {
         <AppBar v-if="!isAboveBreakpoint" />
         <SearchOverlay />
         <Transition name="layout" mode="out-in" @after-enter="onAfterEnter">
-          <div class="content-flow" :key="route.path">
+          <div id="content-flow" class="content-flow" :key="route.path">
             <main v-if="frontmatter.home" class="home-content">
               <div class="avatar-box">
                 <h3>

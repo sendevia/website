@@ -6,26 +6,28 @@
   align-items: center;
   justify-content: center;
   position: fixed;
-  top: 0;
-  left: 0;
+  inset: 0;
   z-index: 9999;
   width: 100%;
   height: 100%;
-  background-color: #ffffffb9;
+  background-color: color-mix(in srgb, var(--md-sys-color-surface) 82%, transparent);
   opacity: 0;
   backdrop-filter: blur(20px);
   user-select: none;
-  transition: var(--md-sys-motion-spring-slow-effect-duration)
-    var(--md-sys-motion-spring-slow-effect);
+  transition: opacity var(--md-sys-motion-spring-slow-effects);
 
-  .MaterialButton {
-    display: block;
+  .viewer-bar {
     position: absolute;
-    top: 0;
-    right: 0;
+    top: 16px;
+    right: 16px;
     z-index: 3;
-    margin-block-start: 12px;
-    margin-inline-end: 12px;
+
+    .counter {
+      @include Mixin.typescale-style("label-medium");
+
+      padding-inline: 8px;
+      color: var(--md-sys-color-on-surface-variant);
+    }
   }
 
   .content {
@@ -34,19 +36,18 @@
     align-items: center;
     justify-content: center;
     z-index: 2;
-    padding-block-start: 5vh;
+    padding-block-start: 4vh;
     width: 100%;
 
     .content-image {
+      border-radius: var(--md-sys-shape-corner-medium);
       background-color: var(--md-sys-color-surface-variant);
       clip-path: circle(10%);
       object-fit: contain;
-      transition: var(--md-sys-motion-spring-slow-spatial-duration)
-        var(--md-sys-motion-spring-slow-spatial);
-
-      &.transitioning {
-        opacity: 0.6;
-      }
+      transition:
+        transform var(--md-sys-motion-spring-slow-spatial),
+        opacity var(--md-sys-motion-spring-slow-effects),
+        clip-path var(--md-sys-motion-spring-slow-spatial);
 
       &.notransition {
         transition: none !important;
@@ -54,16 +55,11 @@
     }
   }
 
-  // 入场结束
   &.animating {
     opacity: 1;
 
     .content-image {
       clip-path: circle(100%);
     }
-  }
-
-  @media (prefers-color-scheme: dark) {
-    background-color: #000000b9;
   }
 }

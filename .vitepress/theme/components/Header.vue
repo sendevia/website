@@ -12,17 +12,7 @@ const SLOT_STATES: { cls: string; offset: number }[] = [
   { cls: "previous", offset: -1 },
 ];
 
-/**
- * 配置与状态管理
- * CSS_TOKENS: 对应样式表中的时间变量名
- */
-const CSS_TOKENS = {
-  DURATION: "--carousel-duration", // 自动轮播间隔
-  ANIMATION_NORMAL: "--md-sys-motion-spring-slow-spatial-duration", // 正常切换速度
-  ANIMATION_FAST: "--md-sys-motion-spring-fast-spatial-duration", // 快速追赶速度
-};
-
-/** 轮播时序配置 */
+/** 轮播默认时序配置（毫秒） */
 const carouselTiming = reactive({
   duration: 4000,
   animationNormal: 600,
@@ -33,13 +23,13 @@ const { frontmatter, theme, page } = useData();
 const headerRef = ref<HTMLElement | null>(null);
 const isHovering = useElementHover(headerRef);
 
-/** 图片数据与缓存 */
+/** 图片 Blob 缓存表 */
 const blobCache = reactive(new Map<string, string>());
 const virtualIndex = ref(0);
 const isFastForwarding = ref(false);
 const isAnimating = ref(false);
 
-/** 计算当前应该显示的文章印象图列表 */
+/** 当前文章的印象图列表 */
 const impressionList = computed<string[]>(() => {
   const imp = frontmatter.value.impression;
   const list = Array.isArray(imp) ? imp : imp ? [imp] : [theme.value.defaultImpression];
@@ -52,45 +42,28 @@ const animationDuration = computed(() =>
   isFastForwarding.value ? carouselTiming.animationFast : carouselTiming.animationNormal,
 );
 
-/** 计算真实的索引（对总数取模） */
+/** 当前展示图片的真实索引 */
 const currentRealIndex = computed(() => {
   if (totalCount.value === 0) return 0;
   return ((virtualIndex.value % totalCount.value) + totalCount.value) % totalCount.value;
 });
 
 /**
- * 获取带 _mesh-gradient 后缀的图片地址
- * @param url 原始图片地址
+ * 获取对应的 `_mesh-gradient` 渐变图路径
+ * @param url - 原始图片路径
  */
-const getGradientUrl = (url: string): string => {
+function getGradientUrl(url: string): string {
   if (!url) return "";
-  // 在扩展名前插入 _mesh-gradient
   return url.replace(/(\.[^.]+)$/, "_mesh-gradient$1");
-};
+}
 
 /**
- * 解析 CSS 变量中的时间值
- * @param cssVar CSS 变量名
- * @param defaultVal 回退默认值
+ * 并行预加载并缓存原图与渐变背景图
+ * @param urls - 图片地址列表
  */
-const parseTimeToken = (cssVar: string, defaultVal: number): number => {
-  if (!isClient()) return defaultVal;
-  const val = getComputedStyle(document.documentElement).getPropertyValue(cssVar).trim();
-  if (!val) return defaultVal;
-  const num = parseFloat(val);
-  if (isNaN(num)) return defaultVal;
-  return val.endsWith("s") && !val.endsWith("ms") ? num * 1000 : num;
-};
-
-/**
- * 并行加载图片并存入 Blob 缓存以消除闪烁
- * 同时缓存原图和梯度背景图
- * @param urls 图片地址列表
- */
-const cacheImages = async (urls: string[]) => {
+async function cacheImages(urls: string[]): Promise<void> {
   if (!isClient()) return;
 
-  // 生成所有需要缓存的 URL（原图 + 梯度图）
   const allUrls = urls.flatMap((url) => [url, getGradientUrl(url)]);
   const uncached = allUrls.filter((url) => !blobCache.has(url));
 
@@ -101,28 +74,25 @@ const cacheImages = async (urls: string[]) => {
         const blob = await res.blob();
         blobCache.set(url, URL.createObjectURL(blob));
       } catch {
-        blobCache.set(url, url); // 失败时回退到原始 URL
+        blobCache.set(url, url);
       }
     }),
   );
-};
+}
 
 /**
- * 执行切换步进动作
- * @param dir 方向: 1 为后一项, -1 为前一项
+ * 执行一次轮播步进
+ * @param dir - 步进方向（1 向后，-1 向前）
  */
-const step = async (dir: 1 | -1) => {
+async function step(dir: 1 | -1): Promise<void> {
   if (isAnimating.value) return;
   isAnimating.value = true;
   virtualIndex.value += dir;
   await new Promise((resolve) => setTimeout(resolve, animationDuration.value));
   isAnimating.value = false;
-};
+}
 
-/**
- * 虚拟槽位状态计算 (4 槽位无限轮播逻辑)
- * 将 4 个 DOM 元素映射到：当前、下一张、等待中、上一张
- */
+/** 4 槽位无限轮播渲染数据 */
 const slotStates = computed(() => {
   if (!hasMultiple.value) return [];
   return [0, 1, 2, 3].map((slotId) => {
@@ -131,7 +101,6 @@ const slotStates = computed(() => {
     const imgIndex =
       (((currentRealIndex.value + offset) % totalCount.value) + totalCount.value) %
       totalCount.value;
-
     const rawUrl = impressionList.value[imgIndex];
 
     return {
@@ -142,17 +111,18 @@ const slotStates = computed(() => {
   });
 });
 
-/** 自动翻页定时器 */
 let autoAdvanceTimer: ReturnType<typeof setTimeout> | null = null;
 
-function cancelAutoAdvance() {
+/** 取消自动轮播计时器 */
+function cancelAutoAdvance(): void {
   if (autoAdvanceTimer) {
     clearTimeout(autoAdvanceTimer);
     autoAdvanceTimer = null;
   }
 }
 
-function scheduleAutoAdvance() {
+/** 调度下一轮自动翻页 */
+function scheduleAutoAdvance(): void {
   if (autoAdvanceTimer) clearTimeout(autoAdvanceTimer);
   if (!hasMultiple.value) return;
   autoAdvanceTimer = setTimeout(async () => {
@@ -167,39 +137,36 @@ function scheduleAutoAdvance() {
 }
 
 /**
- * 跳转到指定索引
- * @param targetIdx 目标图片索引
+ * 快速跳转至指定索引图片
+ * @param targetIdx - 目标索引
  */
-const jumpTo = async (targetIdx: number) => {
+async function jumpTo(targetIdx: number): Promise<void> {
   if (
     !hasMultiple.value ||
     targetIdx === currentRealIndex.value ||
     isFastForwarding.value ||
     isAnimating.value
-  )
+  ) {
     return;
+  }
   isFastForwarding.value = true;
-  const dir = targetIdx > currentRealIndex.value ? 1 : -1;
-  const run = async () => {
+  const dir: 1 | -1 = targetIdx > currentRealIndex.value ? 1 : -1;
+  while (currentRealIndex.value !== targetIdx) {
     await step(dir);
-    if (currentRealIndex.value !== targetIdx) await run();
-    else {
-      isFastForwarding.value = false;
-      scheduleAutoAdvance();
-    }
-  };
-  await run();
-};
+  }
+  isFastForwarding.value = false;
+  scheduleAutoAdvance();
+}
 
 /**
- * 处理手动导航
- * @param dir 方向
+ * 处理前后翻页操作
+ * @param dir - 方向
  */
-const handleNav = async (dir: 1 | -1) => {
+async function handleNav(dir: 1 | -1): Promise<void> {
   if (isFastForwarding.value || !hasMultiple.value || isAnimating.value) return;
   await step(dir);
   scheduleAutoAdvance();
-};
+}
 
 watch(
   impressionList,
@@ -213,21 +180,14 @@ watch(
 );
 
 onMounted(() => {
-  carouselTiming.duration = parseTimeToken(CSS_TOKENS.DURATION, carouselTiming.duration);
-  carouselTiming.animationNormal = parseTimeToken(
-    CSS_TOKENS.ANIMATION_NORMAL,
-    carouselTiming.animationNormal,
-  );
-  carouselTiming.animationFast = parseTimeToken(
-    CSS_TOKENS.ANIMATION_FAST,
-    carouselTiming.animationFast,
-  );
   scheduleAutoAdvance();
 });
 
 onUnmounted(() => {
   cancelAutoAdvance();
-  blobCache.forEach((url) => url.startsWith("blob:") && URL.revokeObjectURL(url));
+  blobCache.forEach((url) => {
+    if (url.startsWith("blob:")) URL.revokeObjectURL(url);
+  });
   blobCache.clear();
 });
 </script>
@@ -239,12 +199,26 @@ onUnmounted(() => {
         <template v-if="hasMultiple">
           <div class="stage" :style="{ '--carousel-duration': `${animationDuration}ms` }">
             <div v-for="slot in slotStates" :key="slot.id" class="item" :class="slot.className">
-              <img :src="slot.imgUrl" alt="" />
+              <img :src="slot.imgUrl" alt="" aria-hidden="true" />
             </div>
           </div>
           <div class="controls">
-            <button type="button" class="prev" title="上一张" @click="handleNav(-1)"></button>
-            <button type="button" class="next" title="下一张" @click="handleNav(1)"></button>
+            <m3e-icon-button
+              class="nav-btn prev"
+              variant="tonal"
+              aria-label="上一张"
+              @click="handleNav(-1)"
+            >
+              <m3e-icon name="chevron_left"></m3e-icon>
+            </m3e-icon-button>
+            <m3e-icon-button
+              class="nav-btn next"
+              variant="tonal"
+              aria-label="下一张"
+              @click="handleNav(1)"
+            >
+              <m3e-icon name="chevron_right"></m3e-icon>
+            </m3e-icon-button>
           </div>
           <div
             class="indicators"
@@ -263,12 +237,17 @@ onUnmounted(() => {
         </template>
         <template v-else>
           <div class="single">
-            <h1 class="overlay" aria-hidden="true">{{ frontmatter.title || page.title }}</h1>
-            <h1 :style="`background-image: url(${getGradientUrl(impressionList[0])})`">
+            <h1 class="overlay" aria-hidden="true" m3e-toc-ignore>
               {{ frontmatter.title || page.title }}
             </h1>
-            <img :src="getGradientUrl(impressionList[0])" />
-            <img :src="impressionList[0]" />
+            <h1
+              m3e-toc-ignore
+              :style="`background-image: url(${getGradientUrl(impressionList[0])})`"
+            >
+              {{ frontmatter.title || page.title }}
+            </h1>
+            <img :src="getGradientUrl(impressionList[0])" alt="" aria-hidden="true" />
+            <img :src="impressionList[0]" :alt="frontmatter.title || page.title" />
           </div>
         </template>
       </div>

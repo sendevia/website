@@ -1,56 +1,22 @@
-@use "../Mixin";
-
 .AnchorLink {
   user-select: none;
-  transition: var(--md-sys-motion-spring-fast-effect-duration)
-    var(--md-sys-motion-spring-fast-effect);
+  transition: opacity var(--md-sys-motion-spring-fast-effects);
 
   &.normal {
-    @include Mixin.typescale-style("body-large");
-
     display: flex;
     flex-direction: column;
-    align-items: start;
-    gap: 3px;
+    align-items: center;
     position: absolute;
-    left: -60px;
+    left: -52px;
     z-index: 20;
     margin-block-start: 0 !important;
-    border-radius: var(--md-sys-shape-corner-full);
-    width: 60px;
+    width: 48px;
     height: 100%;
     opacity: 0;
 
-    .symbol {
-      @include Mixin.material-symbols;
-
-      display: block;
+    .symbol-btn {
       position: sticky;
-      top: 0;
-      border-radius: var(--md-sys-shape-corner-full);
-      width: 54px;
-      height: 54px;
-      color: var(--md-sys-color-on-surface);
-      line-height: 54px;
-      text-align: center;
-      text-decoration: none !important;
-      background-color: transparent;
-
-      &:focus-visible {
-        @include Mixin.focus-ring($thickness: 3, $offset: 2);
-      }
-    }
-
-    .feedback {
-      @include Mixin.typescale-style("label-medium");
-
-      position: sticky;
-      top: 57px;
-      border-radius: var(--md-sys-shape-corner-small);
-      padding-block: 3px;
-      padding-inline: 9px;
-      word-break: keep-all;
-      background-color: var(--md-sys-color-surface-container-low);
+      top: 8px;
     }
 
     &:focus-within {
@@ -60,9 +26,20 @@
 
   &.inline {
     display: none;
+    margin-inline-start: 6px;
+    color: var(--md-sys-color-primary);
     font: inherit;
     text-decoration: none !important;
-    opacity: 0.2;
+    opacity: 0.35;
+
+    &::after {
+      content: "#";
+    }
+
+    &:hover,
+    &:focus-visible {
+      opacity: 1;
+    }
   }
 
   @media screen and (width <= 1600px) {
