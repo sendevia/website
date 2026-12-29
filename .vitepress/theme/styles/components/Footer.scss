@@ -2,35 +2,44 @@
 
 .Footer {
   display: flex;
+  flex-direction: column;
   grid-column: span 12;
-  align-items: flex-start;
-  justify-content: space-around;
-  margin-block: 94px 24px;
+  align-items: stretch;
+  gap: 16px;
+  margin-block: 72px 24px;
   margin-inline: 12px;
   color: var(--md-sys-color-on-surface-variant);
-  opacity: 0.5;
-  flex-flow: column wrap;
 
-  a {
-    border-radius: var(--md-sys-shape-corner-extra-small);
-    text-decoration: none;
-
-    &:focus-visible {
-      @include Mixin.focus-ring($thickness: 3, $offset: 2);
-    }
+  .divider {
+    opacity: 0.4;
   }
 
   .info {
     display: flex;
-    flex-grow: 1;
-    justify-content: center;
-    gap: 6px 12px;
-    width: 100%;
     flex-flow: row wrap;
+    justify-content: center;
+    gap: 8px 16px;
+    width: 100%;
+    opacity: 0.72;
 
     a,
     p {
       @include Mixin.typescale-style("label-small");
+    }
+
+    .footer-link {
+      border-radius: var(--md-sys-shape-corner-extra-small);
+      color: var(--md-sys-color-primary);
+      text-decoration: none;
+
+      &:hover {
+        text-decoration: underline;
+      }
+
+      &:focus-visible {
+        outline: 2px solid var(--md-sys-color-primary);
+        outline-offset: 2px;
+      }
     }
   }
 
