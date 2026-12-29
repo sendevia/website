@@ -11,6 +11,7 @@ import ArticleLayout from "./Article.vue";
 import NotFoundLayout from "./NotFound.vue";
 import ToolsLayout from "./Tools.vue";
 import SearchOverlay from "../components/SearchOverlay.vue";
+import SplashScreen from "../components/SplashScreen.vue";
 
 /** 全局站点数据与路由状态 */
 const { site, page, frontmatter, theme } = useData();
@@ -127,6 +128,7 @@ onMounted(() => {
 
 <template>
   <div class="MainLayout">
+    <SplashScreen />
     <ClientOnly>
       <Teleport to="body">
         <m3e-theme

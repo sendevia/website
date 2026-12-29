@@ -57,8 +57,25 @@ export default defineConfig<ThemeConfig>({
     math: true,
   },
   head: [
+    ["meta", { name: "color-scheme", content: "light dark" }],
+    [
+      "script",
+      {},
+      `(()=>{try{var m=document.cookie.match(/(?:^|; )theme_preference=([^;]*)/);var p=m?decodeURIComponent(m[1]):"auto";var d=p==="dark"||(p!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.add(d?"dark":"light");r.style.colorScheme=d?"dark":"light";}catch(_){}})();`,
+    ],
+    ["noscript", {}, `<style>.SplashScreen{display:none!important;}</style>`],
+    [
+      "link",
+      {
+        rel: "preload",
+        href: "/assets/fonts/MaterialSymbolsOutlined.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossorigin: "anonymous",
+      },
+    ],
     ["link", { rel: "preconnect", href: "https://fonts.googleapis.com" }],
-    ["link", { rel: "preconnect", href: "https://fonts.gstatic.com" }],
+    ["link", { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" }],
     [
       "link",
       {

@@ -22,6 +22,7 @@ export async function registerM3eComponents(): Promise<void> {
     import("@m3e/web/dialog"),
     import("@m3e/web/divider"),
     import("@m3e/web/list"),
+    import("@m3e/web/loading-indicator"),
     import("@m3e/web/paginator"),
     import("@m3e/web/search"),
     import("@m3e/web/snackbar"),
