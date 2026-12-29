@@ -417,6 +417,13 @@ function handleCardClick(event: MouseEvent, url: string): void {
               <p v-if="item.description" class="card-desc">{{ item.description }}</p>
             </div>
           </m3e-card>
+          <m3e-card
+            v-if="column.length === 0 && displayArticles.length > 0"
+            variant="outlined"
+            class="placeholder-card"
+            :style="{ '--delay': colIndex }"
+            aria-hidden="true"
+          ></m3e-card>
         </div>
       </div>
 
