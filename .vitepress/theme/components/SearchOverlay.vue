@@ -22,25 +22,23 @@ interface SearchResult extends PostData {
   snippet: { before: string; match: string; after: string } | null;
 }
 
-/** 搜索输入框的 DOM 引用 */
+/** 搜索输入框引用 */
 const searchInput = ref<HTMLInputElement | null>(null);
-
-/** 结果列表容器 DOM 引用 */
+/** 弹层主容器引用 */
+const innerEl = ref<HTMLElement | null>(null);
+/** 结果列表容器引用 */
 const resultsContainer = ref<HTMLElement | null>(null);
-
 /** 当前键盘高亮的结果索引（-1 表示无高亮） */
 const activeIndex = ref(-1);
 
-/** 打开覆盖层前处于焦点的元素，用于关闭后回退焦点 */
 let previousActiveElement: Element | null = null;
 
-/** 修剪后的搜索关键词 */
+/** 去首尾空白的查询词 */
 const trimmedQuery = computed(() => query.value.trim());
-
-/** 小写化的搜索关键词，用于匹配 */
+/** 小写化查询词 */
 const searchQuery = computed(() => trimmedQuery.value.toLowerCase());
 
-/** 搜索结果，包含匹配的上下文片段 */
+/** 匹配的搜索结果及上下文摘录 */
 const filteredPosts = computed<SearchResult[]>(() => {
   const q = searchQuery.value;
   if (!q) return [];
@@ -53,7 +51,7 @@ const filteredPosts = computed<SearchResult[]>(() => {
         post.description.toLowerCase().includes(q) ||
         post.content.toLowerCase().includes(q) ||
         post.tags.some((t) => t.toLowerCase().includes(q)) ||
-        post.categories.some((t) => t.toLowerCase().includes(q)),
+        post.categories.some((c) => c.toLowerCase().includes(q)),
     )
     .map((post) => ({
       ...post,
@@ -61,7 +59,7 @@ const filteredPosts = computed<SearchResult[]>(() => {
     }));
 });
 
-/** 结果数量描述，用于 aria-live 播报 */
+/** 供读屏播报的实时结果数量文案 */
 const resultCountMessage = computed(() => {
   const count = filteredPosts.value.length;
   if (count === 0 && trimmedQuery.value) return "未找到相关文章";
@@ -69,20 +67,33 @@ const resultCountMessage = computed(() => {
   return "";
 });
 
-/** 判断两个路径是否指向同一页面 */
-const isSamePath = (a: string, b: string) => a === b || a === b.replace(/\/$/, "");
+/** 判断两条路径是否指向同一页面 */
+function isSamePath(a: string, b: string): boolean {
+  return a === b || a === b.replace(/\/$/, "");
+}
 
-/** 关闭搜索覆盖层并回退焦点 */
-const closeOverlay = () => {
+/** 关闭搜索面板并恢复焦点 */
+function closeOverlay(): void {
   activeIndex.value = -1;
   searchStore.clearSearch();
   const prev = previousActiveElement;
   previousActiveElement = null;
-  nextTick(() => (prev as HTMLElement)?.focus?.());
-};
+  nextTick(() => (prev as HTMLElement | null)?.focus?.());
+}
 
-/** 跳转到搜索结果页面，使用 W3C Text Fragments（#:~:text=）由浏览器原生处理标记与位置跳转 */
-const navigateToResult = (post: PostData, keyword?: string) => {
+/** 清空当前搜索词 */
+function handleClear(): void {
+  query.value = "";
+  activeIndex.value = -1;
+  nextTick(() => searchInput.value?.focus());
+}
+
+/**
+ * 跳转至选中的文章并记录高亮词
+ * @param post - 目标文章
+ * @param keyword - 匹配关键词
+ */
+function navigateToResult(post: PostData, keyword?: string): void {
   const samePage = isSamePath(route.path, post.url);
 
   if (!samePage && keyword) {
@@ -96,19 +107,36 @@ const navigateToResult = (post: PostData, keyword?: string) => {
     location.hash = ":~:text=" + encodeURIComponent(keyword);
   }
   if (!samePage) {
-    router.go(post.url);
+    void router.go(post.url);
   }
-};
+}
 
-/** 搜索结果点击 */
-const handleResultClick = (post: SearchResult) => {
+/** 处理搜索项点击 */
+function handleResultClick(post: SearchResult): void {
   navigateToResult(post, post.snippet ? trimmedQuery.value || undefined : undefined);
-};
+}
+
+/** 获取弹层内全部可聚焦元素 */
+function getFocusableElements(): HTMLElement[] {
+  if (!innerEl.value) return [];
+  return Array.from(
+    innerEl.value.querySelectorAll<HTMLElement>(
+      'input, m3e-icon-button:not([disabled]), button:not([disabled]), a[href]:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
+    ),
+  );
+}
+
+/** 将当前高亮项滚动到可视区 */
+function scrollResultIntoView(): void {
+  const el = resultsContainer.value?.children[activeIndex.value] as HTMLElement | undefined;
+  el?.scrollIntoView({ block: "nearest" });
+}
 
 /**
- * 处理键盘导航：ArrowDown/ArrowUp 遍历结果，Enter 确认选择，Tab 焦点陷阱。
+ * 处理键盘快捷键与焦点陷阱
+ * @param event - 键盘事件
  */
-const handleKeydown = (event: KeyboardEvent) => {
+function handleKeydown(event: KeyboardEvent): void {
   if (!isSearchActive.value) return;
   const results = filteredPosts.value;
 
@@ -133,7 +161,6 @@ const handleKeydown = (event: KeyboardEvent) => {
       break;
 
     case "Enter":
-    case " ":
       if (activeIndex.value < 0 || activeIndex.value >= results.length) break;
       event.preventDefault();
       navigateToResult(results[activeIndex.value], trimmedQuery.value || undefined);
@@ -153,47 +180,26 @@ const handleKeydown = (event: KeyboardEvent) => {
           ? 0
           : idx + 1;
       focusable[next].focus();
-      /** Tab 回到输入框时清除键盘高亮，避免 aria-activedescendant 指向旧结果 */
       if (next === 0) activeIndex.value = -1;
       break;
     }
   }
-};
+}
 
-/** 获取覆盖层内所有可聚焦元素 */
-const getFocusableElements = (): HTMLElement[] => {
-  const inner = document.querySelector(".inner");
-  if (!inner) return [];
-  return Array.from(
-    inner.querySelectorAll<HTMLElement>(
-      'input, button, a[href]:not([tabindex="-1"]), [tabindex]:not([tabindex="-1"])',
-    ),
-  );
-};
+/** 当前高亮项 ID，供 `aria-activedescendant` 使用 */
+const activeDescendantId = computed(() =>
+  activeIndex.value < 0 ? undefined : `search-result-${activeIndex.value}`,
+);
 
-/** 滚动当前高亮结果到可见区域 */
-const scrollResultIntoView = () => {
-  const el = resultsContainer.value?.children[activeIndex.value] as HTMLElement | undefined;
-  el?.scrollIntoView({ block: "nearest" });
-};
-
-/** 当前高亮结果的 id，用于 aria-activedescendant */
-const activeDescendantId = computed(() => {
-  if (activeIndex.value < 0) return undefined;
-  return `search-result-${activeIndex.value}`;
-});
-
-/** 延迟聚焦定时器 */
 let focusTimer: ReturnType<typeof setTimeout> | null = null;
 
-/** 监听搜索激活状态，控制输入框聚焦 */
 watch(
   () => isSearchActive.value,
   (active) => {
     if (active) {
       previousActiveElement = document.activeElement;
       nextTick(() => {
-        focusTimer = setTimeout(() => searchInput.value?.focus(), 100);
+        focusTimer = setTimeout(() => searchInput.value?.focus(), 80);
       });
     } else if (focusTimer) {
       clearTimeout(focusTimer);
@@ -202,13 +208,11 @@ watch(
   },
 );
 
-/** 页面切换时重置搜索状态 */
 watch(
   () => route.path,
   () => searchStore.clearSearch(),
 );
 
-/** 全局键盘事件 */
 useEventListener(document, "keydown", handleKeydown);
 </script>
 
@@ -223,30 +227,41 @@ useEventListener(document, "keydown", handleKeydown);
         class="SearchOverlay"
         @click.self="closeOverlay"
       >
-        <div class="inner">
+        <div ref="innerEl" class="inner">
           <div class="topbar">
             <label :for="SEARCH_INPUT_ID" class="visually-hidden">搜索文章</label>
-            <input
-              :id="SEARCH_INPUT_ID"
-              ref="searchInput"
-              v-model="query"
-              type="search"
-              placeholder="搜索文章"
-              class="search-input"
-              autocomplete="off"
-              :aria-controls="RESULTS_ID"
-              :aria-activedescendant="activeDescendantId"
-              :aria-label="`搜索文章，共 ${filteredPosts.length} 条结果`"
-              @input="activeIndex = -1"
-            />
-            <MaterialButton
-              pattern="icon-button"
-              color="text"
-              aria-label="关闭搜索"
-              @click="closeOverlay"
-              >close</MaterialButton
+            <m3e-search-bar
+              class="search-bar"
+              clearable
+              clear-label="清空搜索"
+              @clear="handleClear"
             >
+              <m3e-icon slot="leading" name="search"></m3e-icon>
+              <input
+                :id="SEARCH_INPUT_ID"
+                ref="searchInput"
+                slot="input"
+                v-model="query"
+                type="search"
+                placeholder="搜索文章"
+                autocomplete="off"
+                :aria-controls="RESULTS_ID"
+                :aria-activedescendant="activeDescendantId"
+                :aria-label="`搜索文章，共 ${filteredPosts.length} 条结果`"
+                @input="activeIndex = -1"
+              />
+              <m3e-icon-button
+                slot="trailing"
+                variant="standard"
+                aria-label="关闭搜索"
+                @click="closeOverlay"
+              >
+                <m3e-icon name="close"></m3e-icon>
+              </m3e-icon-button>
+            </m3e-search-bar>
           </div>
+
+          <m3e-divider v-if="filteredPosts.length > 0 || trimmedQuery.length > 0"></m3e-divider>
 
           <div :id="STATUS_ID" class="visually-hidden" aria-live="polite" aria-atomic="true">
             {{ resultCountMessage }}
@@ -261,13 +276,13 @@ useEventListener(document, "keydown", handleKeydown);
             class="result-area"
           >
             <a
+              v-for="(post, index) in filteredPosts"
+              :id="`search-result-${index}`"
               :key="post.url"
               :href="post.url"
-              :id="`search-result-${index}`"
               role="option"
               :aria-selected="activeIndex === index"
               class="result-items"
-              v-for="(post, index) in filteredPosts"
               @click.prevent="handleResultClick(post)"
               @mouseenter="activeIndex = index"
               @focus="activeIndex = index"
@@ -275,19 +290,22 @@ useEventListener(document, "keydown", handleKeydown);
               <span class="result-index" aria-hidden="true">{{ index + 1 }}</span>
               <div class="title">
                 <div class="chips">
-                  <div v-if="post.date" class="segments date">
+                  <span v-if="post.date" class="segments date">
+                    <m3e-icon name="calendar_today"></m3e-icon>
                     <span class="item">{{ post.date }}</span>
-                  </div>
-                  <div v-if="post.categories.length > 0" class="segments categories">
-                    <span :key="item" v-for="item in post.categories" class="item">
+                  </span>
+                  <span v-if="post.categories.length > 0" class="segments categories">
+                    <m3e-icon name="category"></m3e-icon>
+                    <span v-for="item in post.categories" :key="item" class="item">
                       {{ item }}
                     </span>
-                  </div>
-                  <div v-if="post.tags.length > 0" class="segments tags">
-                    <span :key="item" v-for="item in post.tags" class="item">
+                  </span>
+                  <span v-if="post.tags.length > 0" class="segments tags">
+                    <m3e-icon name="tag"></m3e-icon>
+                    <span v-for="item in post.tags" :key="item" class="item">
                       {{ item }}
                     </span>
-                  </div>
+                  </span>
                 </div>
                 <h3>{{ post.title }}</h3>
                 <p v-if="post.snippet" class="snippet">
@@ -300,11 +318,11 @@ useEventListener(document, "keydown", handleKeydown);
           </div>
 
           <div
-            v-else-if="query.length > 0 && filteredPosts.length === 0"
+            v-else-if="trimmedQuery.length > 0 && filteredPosts.length === 0"
             role="status"
             class="no-results"
           >
-            <span class="icon" aria-hidden="true">search_off</span>
+            <m3e-icon class="empty-icon" name="search_off"></m3e-icon>
             <p class="label">未找到相关文章</p>
           </div>
         </div>

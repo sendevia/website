@@ -1,9 +1,7 @@
 <script setup lang="ts">
-/**
- * Google 图标 URL 构建器工具组件
- */
-import { ref, computed } from "vue";
+import { ref, computed, watch } from "vue";
 import { useClipboard, useFetch, useLocalStorage, useStyleTag } from "@vueuse/core";
+import { showSnackbar } from "../../utils/snackbar";
 
 const emit = defineEmits<{
   updateToolInfo: [
@@ -15,7 +13,6 @@ const emit = defineEmits<{
   ];
 }>();
 
-// 向外传回工具的标题、介绍和按键说明
 emit("updateToolInfo", {
   title: "Material Symbol 字体文件下载",
   description:
@@ -30,19 +27,20 @@ emit("updateToolInfo", {
   ],
 });
 
-/** 输入框绑定的图标名称字符串 */
+/** Google Fonts Material Symbols 基础地址 */
+const BASE_FONT_URL =
+  "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200";
+
+/** 输入框当前值 */
 const iconNamesInput = ref("");
-/** 图标持久化队列 */
+
+/** 图标名称持久化队列 */
 const iconQueue = useLocalStorage<string[]>("icon-queue", [], {
   serializer: {
     read: (raw: string) => {
       try {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          // 从 localStorage 加载时进行排序
-          return parsed.sort((a, b) => a.localeCompare(b));
-        }
-        return [];
+        return Array.isArray(parsed) ? parsed.sort((a, b) => a.localeCompare(b)) : [];
       } catch {
         return [];
       }
@@ -50,169 +48,171 @@ const iconQueue = useLocalStorage<string[]>("icon-queue", [], {
     write: (value: string[]) => JSON.stringify(value),
   },
 });
-/** 下载状态 */
+
+/** 是否正在下载字体文件 */
 const isDownloading = ref(false);
-/** Google 字体基础 URL */
-const baseUrl =
-  "https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@20..48,100..700,0..1,-50..200";
-/** 计算完整的 URL，包含队列中的图标名称 */
+
+/** 完整的 Google Fonts 子集 CSS 地址 */
 const fullUrl = computed(() => {
   const names = iconQueue.value.join(",");
-  if (!names) return "";
-  return `${baseUrl}&icon_names=${names}&display=swap`;
+  return names ? `${BASE_FONT_URL}&icon_names=${names}&display=swap` : "";
 });
-/** 图标 CSS 缓存 */
+
+/** 图标预览 CSS 本地缓存 */
 const iconCssCache = useLocalStorage<Record<string, string>>("icon-cache", {});
 
 /**
- * 获取单个图标的 Raw CSS
- * @param name 图标名称
+ * 拉取单个图标的预览 CSS 并缓存
+ * @param name - Material Symbols 图标名
  */
-async function fetchIconCss(name: string) {
+async function fetchIconCss(name: string): Promise<void> {
   if (iconCssCache.value[name]) return;
-  const url = `${baseUrl}&icon_names=${name}&display=swap`;
+  const url = `${BASE_FONT_URL}&icon_names=${name}&display=swap`;
   try {
     const { data } = await useFetch(url).text();
     if (data.value) {
       iconCssCache.value[name] = data.value;
     }
-  } catch (e) {
-    console.error(`获取图标 ${name} 失败:`, e);
+  } catch (error) {
+    console.error(`获取图标 ${name} 失败:`, error);
   }
 }
 
-/** 监听队列，触发新图标的抓取 */
-import { watch } from "vue";
 watch(
   iconQueue,
   (newQueue) => {
     const uniqueNames = [...new Set(newQueue)];
-    uniqueNames.forEach((name) => {
+    for (const name of uniqueNames) {
       if (!iconCssCache.value[name]) {
-        fetchIconCss(name);
+        void fetchIconCss(name);
       }
-    });
+    }
   },
   { immediate: true, deep: true },
 );
 
-/** 生成聚合后的样式内容，作用域限定在组件内 */
+/** 为每个队列项生成隔离字体声明以支持实时预览 */
 const scopedStyleContent = computed(() => {
   let combinedStyles = "";
   iconQueue.value.forEach((name, index) => {
     const raw = iconCssCache.value[name];
     if (raw) {
-      // 为每个项生成唯一的标识，防止样式冲突
       const uniqueId = `item-${name}-${index}`;
       const familyName = `preview-${index}`;
       const transformed = raw
         .replace(/'Material Symbols Outlined'/g, `'${familyName}'`)
         .replace(/\.material-symbols-outlined/g, `.${uniqueId}`);
-      combinedStyles += transformed + "\n";
+      combinedStyles += `${transformed}\n`;
     }
   });
   return combinedStyles;
 });
 
-/** 注入聚合后的独立样式 */
 useStyleTag(scopedStyleContent);
 
-/** 处理复制 URL */
 const { copy: copyUrl, copied: urlCopied } = useClipboard({ source: fullUrl });
-
-/** 图标列表字符串 */
 const iconListString = computed(() => iconQueue.value.join(", "));
-/** 处理复制图标列表 */
 const { copy: copyList, copied: listCopied } = useClipboard({ source: iconListString });
 
-/** 记录需要显示重复动画的项索引 */
+/** 重复添加时抖动提示的索引集合 */
 const duplicateIndices = ref<Set<number>>(new Set());
 
-/** 将输入框中的图标名称添加到队列尾部 */
-function addToQueue() {
+/**
+ * 同步 `m3e-text-field` 的输入值
+ * @param event - 输入事件
+ */
+function handleInput(event: Event): void {
+  const target = event.target as (HTMLElement & { value?: string }) | null;
+  iconNamesInput.value = target?.value ?? "";
+}
+
+/** 将输入框中的图标名称解析并加入队列 */
+function addToQueue(): void {
   const input = iconNamesInput.value.trim();
   if (!input) return;
 
-  // 支持逗号和空格分隔，并过滤无效字符（包括各种引号）
   const names = input
-    .split(/[,，\s]+/) // 支持逗号、中文逗号和空格分隔
-    .map((n) => n.replace(/[^a-zA-Z0-9_]/g, "")) // 保留字母、数字、下划线
-    .filter((n) => n.length > 0); // 过滤空字符串
+    .split(/[,，\s]+/)
+    .map((n) => n.replace(/[^a-zA-Z0-9_]/g, ""))
+    .filter((n) => n.length > 0);
 
-  names.forEach((name) => {
+  for (const name of names) {
     const existingIndex = iconQueue.value.indexOf(name);
     if (existingIndex !== -1) {
-      // 如果已存在，触发动画
       duplicateIndices.value.add(existingIndex);
     } else {
-      // 如果不存在，添加
       iconQueue.value.push(name);
     }
-  });
+  }
 
-  // 添加后按字母顺序排序
   iconQueue.value.sort((a, b) => a.localeCompare(b));
-
   iconNamesInput.value = "";
 }
 
-/** 动画结束后移除重复状态 */
-function onAnimationEnd(index: number) {
+/** 移除重复提示状态 */
+function onAnimationEnd(index: number): void {
   duplicateIndices.value.delete(index);
 }
 
-/** 从队列中删除指定图标 */
-function removeFromQueue(index: number) {
+/**
+ * 从队列移除指定索引的图标
+ * @param index - 图标索引
+ */
+function removeFromQueue(index: number): void {
   iconQueue.value.splice(index, 1);
-  // 清理重复标记集
   duplicateIndices.value.delete(index);
 }
 
-/** 下载整个队列合并后的字体 */
-async function downloadFont() {
+/** 复制完整字体请求 URL */
+async function handleCopyUrl(): Promise<void> {
+  await copyUrl();
+  await showSnackbar("字体 URL 已复制");
+}
+
+/** 复制当前图标名称列表 */
+async function handleCopyList(): Promise<void> {
+  await copyList();
+  await showSnackbar("图标列表已复制");
+}
+
+/** 下载合并后的 `.woff2` 子集字体文件 */
+async function downloadFont(): Promise<void> {
   if (iconQueue.value.length === 0 || isDownloading.value) return;
 
   isDownloading.value = true;
   try {
-    const { data: cssText, error: cssError } = await useFetch(fullUrl.value, {
-      headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-      },
-    }).text();
-
+    const { data: cssText, error: cssError } = await useFetch(fullUrl.value).text();
     if (cssError.value || !cssText.value) {
       throw new Error(String(cssError.value) || "无法获取 CSS 内容");
     }
 
     const match = cssText.value.match(/src:\s*url\((.*?)\)/);
-    if (!match || !match[1]) {
+    if (!match?.[1]) {
       throw new Error("无法从 CSS 中解析出字体 URL");
     }
 
     const fontUrl = match[1].replace(/['"]/g, "");
     const { data: fontBlob, error: fontError } = await useFetch(fontUrl).blob();
-
     if (fontError.value || !fontBlob.value) {
       throw new Error(String(fontError.value) || "无法获取字体文件");
     }
 
-    // 创建下载链接并触发下载
     const downloadLink = document.createElement("a");
     downloadLink.href = URL.createObjectURL(fontBlob.value);
-    downloadLink.download = `MaterialSymbolsOutlined.woff2`;
+    downloadLink.download = "MaterialSymbolsOutlined.woff2";
     downloadLink.click();
     URL.revokeObjectURL(downloadLink.href);
+    await showSnackbar("字体文件已开始下载");
   } catch (error) {
     console.error("字体下载失败:", error);
-    alert("下载失败，请检查控制台或网络。");
+    await showSnackbar("下载失败，请检查网络连接");
   } finally {
     isDownloading.value = false;
   }
 }
 
-/** 清空队列 */
-function clearQueue() {
+/** 清空图标队列 */
+function clearQueue(): void {
   iconQueue.value = [];
 }
 </script>
@@ -220,54 +220,76 @@ function clearQueue() {
 <template>
   <div class="MaterialSymbolDL">
     <div class="section input">
-      <MaterialInput
-        v-model="iconNamesInput"
-        type="text"
+      <m3e-text-field
+        class="icon-input"
         variant="outlined"
         label="图标名称"
         placeholder="输入多个名称，用逗号或空格分隔"
+        clearable
+        :value="iconNamesInput"
+        @input="handleInput"
+        @clear="iconNamesInput = ''"
         @keyup.enter="addToQueue"
-      ></MaterialInput>
-      <MaterialButton icon="add" color="filled" size="m" @click="addToQueue"
-        >添加图标</MaterialButton
-      >
+      ></m3e-text-field>
+      <m3e-button variant="filled" @click="addToQueue">
+        <m3e-icon slot="icon" name="add"></m3e-icon>
+        添加图标
+      </m3e-button>
     </div>
 
     <div v-if="iconQueue.length > 0" class="section queue">
       <div class="header">
-        <MaterialButton
-          :icon="isDownloading ? 'hourglass_empty' : 'download'"
-          @click="downloadFont"
-          >{{ isDownloading ? "下载中..." : `下载字体 (${iconQueue.length}个)` }}</MaterialButton
+        <m3e-button variant="tonal" :loading="isDownloading" @click="downloadFont">
+          <m3e-icon slot="icon" name="download"></m3e-icon>
+          {{ isDownloading ? "下载中..." : `下载字体 (${iconQueue.length}个)` }}
+        </m3e-button>
+        <m3e-icon-button
+          id="msdl-copy-url"
+          variant="standard"
+          :aria-label="urlCopied ? '已复制 URL' : '复制 URL'"
+          @click="handleCopyUrl"
         >
-        <MaterialButton
-          pattern="icon-button"
-          :aria-label="urlCopied ? '已复制！' : '复制 URL'"
-          @click="copyUrl()"
-          >{{ urlCopied ? "check" : "link" }}</MaterialButton
+          <m3e-icon :name="urlCopied ? 'check' : 'link'"></m3e-icon>
+        </m3e-icon-button>
+        <m3e-tooltip for="msdl-copy-url">复制 URL</m3e-tooltip>
+
+        <m3e-icon-button
+          id="msdl-copy-list"
+          variant="standard"
+          :aria-label="listCopied ? '已复制列表' : '复制列表'"
+          @click="handleCopyList"
         >
-        <MaterialButton
-          pattern="icon-button"
-          :aria-label="listCopied ? '已复制！' : '复制列表'"
-          @click="copyList()"
-          >{{ listCopied ? "check" : "copy_all" }}</MaterialButton
+          <m3e-icon :name="listCopied ? 'check' : 'copy_all'"></m3e-icon>
+        </m3e-icon-button>
+        <m3e-tooltip for="msdl-copy-list">复制列表</m3e-tooltip>
+
+        <m3e-icon-button
+          id="msdl-clear-all"
+          variant="standard"
+          aria-label="清空队列"
+          @click="clearQueue"
         >
-        <MaterialButton pattern="icon-button" aria-label="清空队列" @click="clearQueue"
-          >clear_all</MaterialButton
-        >
+          <m3e-icon name="clear_all"></m3e-icon>
+        </m3e-icon-button>
+        <m3e-tooltip for="msdl-clear-all">清空队列</m3e-tooltip>
       </div>
+
       <div class="grid">
-        <div
+        <button
           v-for="(name, index) in iconQueue"
-          :key="index"
+          :key="`${name}-${index}`"
+          type="button"
           class="item"
           :class="{ duplicate: duplicateIndices.has(index) }"
+          :aria-label="`移除图标 ${name}`"
           @animationend="onAnimationEnd(index)"
           @click="removeFromQueue(index)"
         >
-          <span class="preview-icon" :class="`item-${name}-${index}`">{{ name }}</span>
+          <span class="preview-icon" :class="`item-${name}-${index}`" aria-hidden="true">{{
+            name
+          }}</span>
           <span class="icon-name">{{ name }}</span>
-        </div>
+        </button>
       </div>
     </div>
   </div>

@@ -8,16 +8,13 @@ import { registerM3eComponents } from "./utils/m3e";
 import AnchorLink from "./components/AnchorLink.vue";
 import AppBar from "./components/AppBar.vue";
 import ArticleMasonry from "./components/ArticleMasonry.vue";
-import MaterialButton from "./components/MaterialButton.vue";
 import Footer from "./components/Footer.vue";
 import Header from "./components/Header.vue";
 import ImageViewer from "./components/ImageViewer.vue";
-import Input from "./components/Input.vue";
 import NavBar from "./components/NavBar.vue";
 import PageIndicator from "./components/PageIndicator.vue";
 import PrevNext from "./components/PrevNext.vue";
 import ScrollToTop from "./components/ScrollToTop.vue";
-import StateLayer from "./components/StateLayer.vue";
 
 export default {
   Layout: Default,
@@ -32,12 +29,9 @@ export default {
     app.component("Footer", Footer);
     app.component("Header", Header);
     app.component("ImageViewer", ImageViewer);
-    app.component("MaterialButton", MaterialButton);
-    app.component("MaterialInput", Input);
     app.component("NavBar", NavBar);
     app.component("PageIndicator", PageIndicator);
     app.component("PrevNext", PrevNext);
     app.component("ScrollToTop", ScrollToTop);
-    app.component("StateLayer", StateLayer);
   },
 } satisfies Theme;

@@ -1,40 +1,45 @@
 @use "../../Mixin";
 
 .ToolCard {
-  border-radius: var(--md-sys-shape-corner-large);
-  padding: 12px;
-  padding-bottom: 24px;
-  background-color: var(--md-sys-color-surface-bright);
+  --m3e-card-container-shape: var(--md-sys-shape-corner-extra-large);
 
-  hgroup {
-    margin-bottom: 24px;
-    padding: 12px;
+  width: 100%;
 
-    h1 {
-      margin-bottom: 12px;
+  .card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+    padding: 24px;
+  }
+
+  .tool-header {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
+    .tool-title {
+      @include Mixin.typescale-style("headline-medium");
+
+      color: var(--md-sys-color-on-surface);
+      font-variation-settings: "wght" 600;
     }
 
     .description {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
-      gap: 4px;
-      border-radius: var(--md-sys-shape-corner-medium);
+      gap: 12px;
+      border-radius: var(--md-sys-shape-corner-large);
+      padding: 16px;
       color: var(--md-sys-color-on-surface-variant);
-      background-color: var(--md-sys-color-surface-container);
-
-      div {
-        padding: 16px;
-      }
+      background-color: var(--md-sys-color-surface-container-high);
 
       .desc {
-        span {
-          @include Mixin.material-symbols($size: 24px);
-
-          margin-bottom: 12px;
-        }
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
 
         p {
-          @include Mixin.typescale-style("title-medium");
+          @include Mixin.typescale-style("body-large");
         }
       }
 
@@ -42,22 +47,26 @@
         display: flex;
         flex-direction: column;
         align-items: flex-start;
-        justify-content: space-between;
-        gap: 12px;
+        gap: 10px;
 
-        p {
+        .tip-item {
           @include Mixin.typescale-style("title-small");
 
           display: inline-flex;
           align-items: center;
-          gap: 6px;
+          gap: 8px;
+        }
 
-          span {
-            @include Mixin.material-symbols($size: 20px);
+        .tip-icon {
+          display: inline-flex;
+          align-items: center;
+          justify-content: center;
+          border-radius: var(--md-sys-shape-corner-small);
+          padding: 4px;
+          background-color: var(--md-sys-color-surface-container-highest);
 
-            border-radius: var(--md-sys-shape-corner-medium);
-            padding: 3px 6px;
-            background-color: var(--md-sys-color-surface-variant);
+          m3e-icon {
+            --m3e-icon-size: 1.125rem;
           }
         }
       }
