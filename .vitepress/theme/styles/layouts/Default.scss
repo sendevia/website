@@ -34,7 +34,7 @@
         height: 420px;
         text-align: center;
 
-        h3 {
+        .greeting {
           @include Mixin.typescale-style("headline-small");
 
           @keyframes avatar-box-h3 {
@@ -69,7 +69,7 @@
           width: max-content;
           max-width: 420px;
           color: var(--md-sys-color-on-primary-container);
-          text-align: justify;
+          text-align: start;
           background-color: var(--md-sys-color-primary-container);
           overflow: hidden;
           transition:
@@ -145,12 +145,13 @@
         h1 {
           @include Mixin.typescale-style("display-large");
 
-          font-variation-settings: "wght" 600;
           text-align: center;
+          text-wrap: balance;
           word-break: keep-all;
+          font-variation-settings: "wght" 600;
         }
 
-        h4 {
+        .subtitle {
           @include Mixin.typescale-style("title-large");
 
           color: var(--md-sys-color-on-surface-variant);
@@ -194,7 +195,7 @@
         .avatar-box {
           zoom: 0.7;
 
-          h3 {
+          .greeting {
             max-width: calc(840px / 2 - 12px);
           }
         }
@@ -214,7 +215,7 @@
         .avatar-box {
           zoom: 0.6;
 
-          h3 {
+          .greeting {
             max-width: 80vw;
           }
         }

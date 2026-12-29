@@ -14,12 +14,12 @@ function goHome(event: MouseEvent): void {
 </script>
 
 <template>
-  <main class="NotFound">
+  <main class="NotFound" tabindex="-1">
     <div id="notfound-information">
       <h1>(⊙x⊙;)</h1>
       <div class="messages">
-        <h2>你的网页遇到问题，不需要刷新。</h2>
-        <h2>我们不收集任何信息，你可以直接返回首页。</h2>
+        <p class="lead">你的网页遇到问题，不需要刷新。</p>
+        <p class="lead">我们不收集任何信息，你可以直接返回首页。</p>
       </div>
       <div class="actions">
         <m3e-button variant="filled" shape="rounded" href="/" @click="goHome">

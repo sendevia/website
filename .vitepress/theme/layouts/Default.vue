@@ -4,6 +4,7 @@ import { useData, useRoute } from "vitepress";
 import { useTitle, useMutationObserver } from "@vueuse/core";
 import { getFormattedRandomPhrase } from "../utils/phrases";
 import { usePostStore } from "../stores/posts";
+import { useSearchStore } from "../stores/search";
 import { useThemeStore } from "../stores/theme";
 import { isClient } from "../utils/env";
 import { useScreenWidth } from "../composables/useScreenWidth";
@@ -17,6 +18,7 @@ import SplashScreen from "../components/SplashScreen.vue";
 const { site, page, frontmatter, theme } = useData();
 const route = useRoute();
 const postStore = usePostStore();
+const searchStore = useSearchStore();
 const themeStore = useThemeStore();
 const isRedirecting = ref(false);
 const pageTitle = useTitle();
@@ -39,6 +41,19 @@ const currentLayout = computed(() => {
   const key = (frontmatter.value.layout ?? "article") as LayoutKey;
   return layoutMap[key] ?? ArticleLayout;
 });
+
+/**
+ * 跳过重复导航并将焦点移至主内容区
+ * @param event - 点击事件
+ */
+function skipToMain(event: MouseEvent): void {
+  event.preventDefault();
+  const mainEl = document.querySelector<HTMLElement>("main");
+  if (mainEl) {
+    mainEl.focus();
+    mainEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
 
 /**
  * 检查短链路径并跳转至完整文章地址
@@ -127,7 +142,10 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="MainLayout">
+  <div class="MainLayout" :inert="searchStore.isSearchActive">
+    <a href="#content-flow" class="skip-link visually-hidden" @click="skipToMain">
+      跳转到主要内容
+    </a>
     <SplashScreen />
     <ClientOnly>
       <Teleport to="body">
@@ -136,6 +154,7 @@ onMounted(() => {
           :scheme="themeStore.resolvedScheme"
           variant="tonal-spot"
           motion="expressive"
+          strong-focus
         />
       </Teleport>
       <template v-if="!isRedirecting">
@@ -147,17 +166,24 @@ onMounted(() => {
 
     <Transition v-if="!isRedirecting" name="layout" mode="out-in" @after-enter="onAfterEnter">
       <div id="content-flow" class="content-flow" :key="route.path">
-        <main v-if="frontmatter.home" class="home-content">
+        <main v-if="frontmatter.home" class="home-content" tabindex="-1">
           <div class="avatar-box">
-            <h3>
+            <p class="greeting">
               {{ randomGreeting }}
-            </h3>
-            <img src="/assets/images/avatar_transparent.webp" alt="" aria-hidden="true" />
+            </p>
+            <img
+              src="/assets/images/avatar_transparent.webp"
+              alt=""
+              aria-hidden="true"
+              width="300"
+              height="300"
+              fetchpriority="high"
+            />
             <span aria-hidden="true"></span>
           </div>
           <hgroup class="title">
             <h1>欢迎访问 {{ site.title }}</h1>
-            <h4>这是一个{{ site.description }}</h4>
+            <p class="subtitle">这是一个{{ site.description }}</p>
           </hgroup>
           <ArticleMasonry />
         </main>

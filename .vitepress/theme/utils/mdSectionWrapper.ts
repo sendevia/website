@@ -13,7 +13,7 @@ export function sectionWrapper(mdit: MarkdownIt): void {
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i];
 
-      if (token.type === "heading_open") {
+      if (token.type === "heading_open" && token.level === 0) {
         // 如果已经在 section 中，先关闭前一个 section
         if (inSection) {
           newTokens.push({

@@ -257,51 +257,61 @@
 
     .indicators {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       position: absolute;
-      bottom: 24px;
+      bottom: 16px;
       left: 50%;
       z-index: 4;
       transform: translateX(-50%);
 
       .dot {
+        display: grid;
+        place-items: center;
         position: relative;
         border: none;
         border-radius: var(--md-sys-shape-corner-full);
-        padding: 0;
-        width: 8px;
-        height: 8px;
-        background-color: var(--md-sys-color-secondary-container);
-        overflow: hidden;
+        padding: 8px 4px;
+        min-width: 24px;
+        min-height: 24px;
+        background-color: transparent;
         cursor: pointer;
-        transition: width var(--md-sys-motion-spring-fast-spatial);
 
-        &:hover {
+        &::before {
+          display: block;
+          border-radius: var(--md-sys-shape-corner-full);
+          width: 8px;
+          height: 8px;
+          background-color: var(--md-sys-color-secondary-container);
+          transition: width var(--md-sys-motion-spring-fast-spatial);
+          content: "";
+        }
+
+        &:hover::before {
           width: 16px;
         }
 
         &.active {
-          width: 16px;
-          background-color: color-mix(
-            in srgb,
-            var(--md-sys-color-secondary-container),
-            transparent 50%
-          );
+          &::before {
+            width: 20px;
+            background-color: color-mix(
+              in srgb,
+              var(--md-sys-color-secondary-container),
+              transparent 50%
+            );
+          }
 
           &::after {
             position: absolute;
-            top: 0;
-            left: 0;
+            top: 50%;
+            left: 4px;
             border-radius: var(--md-sys-shape-corner-full);
-            height: 100%;
-            min-width: 8px;
+            width: 0;
+            height: 8px;
+            max-width: calc(100% - 8px);
             background-color: var(--md-sys-color-secondary-container);
             animation: progress-fill var(--progress-duration) both;
+            transform: translateY(-50%);
             content: "";
-          }
-
-          &:hover {
-            width: 24px;
           }
         }
       }

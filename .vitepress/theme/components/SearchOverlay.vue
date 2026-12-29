@@ -228,7 +228,7 @@ useEventListener(document, "keydown", handleKeydown);
         @click.self="closeOverlay"
       >
         <div ref="innerEl" class="inner">
-          <div class="topbar">
+          <search class="topbar">
             <label :for="SEARCH_INPUT_ID" class="visually-hidden">搜索文章</label>
             <m3e-search-bar
               class="search-bar"
@@ -258,7 +258,7 @@ useEventListener(document, "keydown", handleKeydown);
                 @input="activeIndex = -1"
               />
             </m3e-search-bar>
-          </div>
+          </search>
 
           <m3e-divider v-if="filteredPosts.length > 0 || trimmedQuery.length > 0"></m3e-divider>
 

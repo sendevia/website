@@ -4,7 +4,7 @@ import ToolCard from "../components/Tools/ToolCard.vue";
 
 <template>
   <Header />
-  <main class="ToolsLayout">
+  <main class="ToolsLayout" tabindex="-1">
     <ClientOnly>
       <ToolCard id="msdl" />
     </ClientOnly>

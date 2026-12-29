@@ -22,7 +22,7 @@
       line-height: 1;
     }
 
-    h2 {
+    .lead {
       @include Mixin.typescale-style("display-small");
     }
 
@@ -85,7 +85,7 @@
         font-size: 4.5rem;
       }
 
-      h2 {
+      .lead {
         @include Mixin.typescale-style("headline-medium");
       }
     }

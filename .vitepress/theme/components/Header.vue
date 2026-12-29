@@ -246,8 +246,18 @@ onUnmounted(() => {
             >
               {{ frontmatter.title || page.title }}
             </h1>
-            <img :src="getGradientUrl(impressionList[0])" alt="" aria-hidden="true" />
-            <img :src="impressionList[0]" :alt="frontmatter.title || page.title" />
+            <img
+              :src="getGradientUrl(impressionList[0])"
+              alt=""
+              aria-hidden="true"
+              decoding="async"
+            />
+            <img
+              :src="impressionList[0]"
+              :alt="frontmatter.title || page.title"
+              fetchpriority="high"
+              decoding="async"
+            />
           </div>
         </template>
       </div>
