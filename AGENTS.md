@@ -108,5 +108,5 @@ Docker CI 工作流从 `package.json` 读取版本作为镜像标签。
 
 ## Docker 与 CI
 
-- **Dockerfile**：两阶段构建——Node 构建阶段基于宿主机原生架构安装依赖并运行 `docs:build`；最终镜像基于 `nginx:1.29-alpine-slim` 以非 root 用户 `nginx` 配合 `nginx.conf` 提供 `/srv/www/` 静态服务与本机健康检查
+- **Dockerfile**：两阶段构建——Node 构建阶段基于宿主机原生架构安装依赖并运行 `docs:build`；最终镜像基于 `nginx:1.30-alpine-slim` 以非 root 用户 `nginx` 配合 `nginx.conf` 提供 `/srv/www/` 静态服务与本机健康检查
 - **docker-build.yml**：构建并推送多架构（amd64、arm64）镜像到 Docker Hub 与 GHCR。仅在 `master` 分支推送且修改了 `package.json`、`Dockerfile`、`nginx.conf` 或工作流本身时触发
