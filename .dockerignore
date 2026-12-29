@@ -1,0 +1,8 @@
+node_modules
+.vitepress/dist
+.vitepress/cache
+.vscode
+*.code-workspace
+*.map
+.agents
+.claude
