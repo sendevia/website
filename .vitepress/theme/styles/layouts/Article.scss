@@ -65,7 +65,11 @@
         opacity var(--md-sys-motion-spring-default-effects);
 
       &::before {
-        @include Mixin.material-symbols($name: "content_copy", $size: 1.125rem, $line-height: 2.625rem);
+        @include Mixin.material-symbols(
+          $name: "content_copy",
+          $size: 1.125rem,
+          $line-height: 2.625rem
+        );
 
         color: #e0e3e2;
       }

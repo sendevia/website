@@ -192,8 +192,8 @@
 
     .stage {
       position: absolute;
-      inset: 0;
       z-index: 1;
+      inset: 0;
       width: 100%;
       height: 100%;
 
@@ -238,8 +238,8 @@
       align-items: center;
       justify-content: space-between;
       position: absolute;
-      inset: 0;
       z-index: 3;
+      inset: 0;
       padding-inline: 16px;
       pointer-events: none;
 

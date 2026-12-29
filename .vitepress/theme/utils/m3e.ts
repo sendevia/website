@@ -1,9 +1,11 @@
+import { isClient } from "./env";
+
 /**
  * 客户端注册站点使用的 `@m3e/web` 自定义元素模块。
  * 在 SSR 阶段跳过执行，避免访问浏览器全局对象。
  */
 export async function registerM3eComponents(): Promise<void> {
-  if (import.meta.env.SSR) return;
+  if (!isClient()) return;
 
   await Promise.all([
     import("@m3e/web/theme"),

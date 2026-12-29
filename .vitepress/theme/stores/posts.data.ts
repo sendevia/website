@@ -4,8 +4,8 @@
  */
 
 import { createContentLoader, type ContentData } from "vitepress";
-import { formatDate } from "../utils/date";
-import { stripMarkdown } from "../utils/search";
+import { formatDate } from "../utils/date.ts";
+import { stripMarkdown } from "../utils/search.ts";
 
 export interface PostData {
   id: string;

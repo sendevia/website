@@ -284,12 +284,7 @@ defineExpose({ show, hide });
           <m3e-icon-button aria-label="放大" @click="zoomIn">
             <m3e-icon name="add"></m3e-icon>
           </m3e-icon-button>
-          <m3e-icon-button
-            ref="closeBtnEl"
-            variant="filled"
-            aria-label="关闭预览"
-            @click="hide"
-          >
+          <m3e-icon-button ref="closeBtnEl" variant="filled" aria-label="关闭预览" @click="hide">
             <m3e-icon name="close"></m3e-icon>
           </m3e-icon-button>
         </m3e-toolbar>
