@@ -17,7 +17,8 @@
   - `theme.ts`：管理动态种子色、明暗主题模式（`auto` / `light` / `dark`），同步 `html.light` / `html.dark` 与协调语义色板
   - `posts.ts` / `posts.data.ts`：VitePress 数据加载器与文章索引、短链 ID 查询
   - `search.ts`：全文搜索面板状态与查询词
-- **主题与色彩**：在 `layouts/Default.vue` 中通过 `<Teleport to="body">` 挂载 `<m3e-theme>`，自动向文档注入 `--md-sys-color-*`、`--md-sys-typescale-*`、`--md-sys-shape-*`、`--md-sys-motion-*`、`--md-sys-elevation-*` 等设计令牌；`utils/colorPalette.ts` 仅负责生成与种子色协调的五组扩展语义色（红/蓝/绿/黄/紫）
+- **主题与首屏渲染**：`.vitepress/config.ts` 声明 `<meta name="color-scheme" content="light dark">`、字体预加载与首屏内联主题初始化脚本；`layouts/Default.vue` 挂载 `components/SplashScreen.vue` 等待样式与 Web Components 就绪后平滑淡出，并通过 `<Teleport to="body">` 挂载 `<m3e-theme strong-focus>` 自动注入 `--md-sys-*` 系统令牌；`utils/colorPalette.ts` 负责生成与种子色协调的五组扩展语义色（红/蓝/绿/黄/紫）
+- **Markdown 渲染扩展**：`utils/mdSectionWrapper.ts` 仅包裹顶层标题为 `<section class="headline-block">` 并挂载复制锚点；`utils/mdTable.ts` 为表格包裹带键盘滚动能力的 `.table-wrapper` 并补充表头 `scope="col"`；Shiki 代码块容器设置 `tabindex="0"` 与 `role="region"`
 - **SSR 兼容**：`.vitepress/config.ts` 已配置 `isCustomElement: (tag) => tag.startsWith("m3e-")`。访问 `window`、`document`、`sessionStorage`、定时器或注册 `m3e-*` 组件时必须使用 `utils/env.ts` 的 `isClient()` 守卫或 `<ClientOnly>` 隔离；文章正文 `<Content />` 保持服务端渲染以确保静态节点正常水合
 - **SCSS**：样式文件统一位于 `.vitepress/theme/styles/`，与 Vue SFC 分离。根字体遵循标准 `1rem = 16px`
 
@@ -55,7 +56,7 @@
 3. **表单关联** — `<label>` 必须通过 `for`/`id` 或包裹方式关联 `<input>`，`m3e-text-field` 需提供 `label`
 4. **表单验证** — 使用 `aria-invalid`、`aria-describedby` 或 `m3e-text-field` 的 `error` / `error-text`
 5. **键盘导航** — 支持 Tab 键序、`Enter`/`Space` 激活、`Escape` 关闭、`Arrow` 选择
-6. **焦点管理** — 模态/弹层需具备焦点陷阱并在关闭后回退焦点；禁用元素不参与聚焦
+6. **焦点管理与焦点环** — 页面顶部提供跳至主内容的 `.skip-link`；`m3e-*` 组件通过 `<m3e-theme strong-focus>` 呈现强焦点环，原生交互控件与键盘可滚动容器通过 `Main.scss` 统一提供 `:focus-visible` 焦点环；模态/弹层激活时对背景内容设置 `inert` 并在关闭后回退焦点；禁用元素不参与聚焦
 7. **图片** — 装饰性图设置 `alt=""` 与 `aria-hidden="true"`，信息图提供准确 `alt` 描述
 8. **状态反馈** — 搜索结果计数、空状态与提示反馈使用 `role="status"`、`aria-live="polite"` 或 `M3eSnackbar`
 9. **设备无关** — 不依赖单一交互方式（鼠标/触摸/键盘），悬停交互需同时适配焦点与触屏
