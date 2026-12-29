@@ -1,29 +1,45 @@
 <script setup lang="ts">
-import { ref, computed, watch, onMounted, nextTick } from "vue";
+import { computed, onMounted, ref, useTemplateRef, watch } from "vue";
 import { useData, useRoute } from "vitepress";
-import { useTitle, useMutationObserver } from "@vueuse/core";
+import { useTitle } from "@vueuse/core";
+import type { ThemeConfig } from "../types";
 import { getFormattedRandomPhrase } from "../utils/phrases";
-import { usePostStore } from "../stores/posts";
-import { useSearchStore } from "../stores/search";
+import { usePostsStore } from "../stores/posts";
 import { useThemeStore } from "../stores/theme";
 import { isClient } from "../utils/env";
-import { useScreenWidth } from "../composables/useScreenWidth";
+import { useViewport } from "../composables/useViewport";
+import { provideContentScroll } from "../composables/useContentScroll";
 import ArticleLayout from "./Article.vue";
 import NotFoundLayout from "./NotFound.vue";
 import ToolsLayout from "./Tools.vue";
+import NavBar from "../components/NavBar.vue";
+import AppBar from "../components/AppBar.vue";
+import ArticleMasonry from "../components/ArticleMasonry.vue";
+import Footer from "../components/Footer.vue";
+import ScrollToTop from "../components/ScrollToTop.vue";
 import SearchOverlay from "../components/SearchOverlay.vue";
 import SplashScreen from "../components/SplashScreen.vue";
 
 /** 全局站点数据与路由状态 */
-const { site, page, frontmatter, theme } = useData();
+const { site, page, frontmatter, theme } = useData<ThemeConfig>();
+/** 当前路由对象 */
 const route = useRoute();
-const postStore = usePostStore();
-const searchStore = useSearchStore();
+/** 文章索引仓库 */
+const postsStore = usePostsStore();
+/** 主题状态仓库 */
 const themeStore = useThemeStore();
+/** 是否正在执行短链重定向 */
 const isRedirecting = ref(false);
+/** 响应式文档标题 */
 const pageTitle = useTitle();
+/** 首页问候语 */
 const randomGreeting = ref("你好，欢迎来访");
-const { isAboveBreakpoint } = useScreenWidth();
+/** 是否处于桌面端导航宽度 */
+const { isDesktopNav } = useViewport();
+/** 主内容滚动容器模板引用 */
+const contentFlowRef = useTemplateRef<HTMLElement>("contentFlowRef");
+
+provideContentScroll(contentFlowRef);
 
 /** 布局组件映射表 */
 const layoutMap = {
@@ -31,6 +47,7 @@ const layoutMap = {
   tools: ToolsLayout,
 } as const;
 
+/** 支持的布局键名 */
 type LayoutKey = keyof typeof layoutMap;
 
 /** 计算当前路由对应的内容布局 */
@@ -48,7 +65,7 @@ const currentLayout = computed(() => {
  */
 function skipToMain(event: MouseEvent): void {
   event.preventDefault();
-  const mainEl = document.querySelector<HTMLElement>("main");
+  const mainEl = contentFlowRef.value?.querySelector<HTMLElement>("main");
   if (mainEl) {
     mainEl.focus();
     mainEl.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -66,7 +83,7 @@ function checkAndRedirect(path: string): boolean {
 
   const match = path.match(/^\/p\/([a-zA-Z0-9]+)\/?$/);
   if (match) {
-    const post = postStore.getPostById(match[1]);
+    const post = postsStore.getPostById(match[1]);
     if (post) {
       isRedirecting.value = true;
       if (isClient()) {
@@ -79,29 +96,15 @@ function checkAndRedirect(path: string): boolean {
   return false;
 }
 
-/**
- * 根据当前页头印象色或默认配置同步主题种子色
- */
-async function syncThemeColor(): Promise<void> {
-  if (isRedirecting.value || route.path.startsWith("/p/")) return;
-  await nextTick();
-  const headerEl = document.querySelector<HTMLElement>(".Header .carousel-container");
-  const colorAttr = headerEl?.getAttribute("impression-color");
-  themeStore.setSeedColor(colorAttr ?? frontmatter.value.color, theme.value.defaultColor);
-}
-
-if (isClient()) {
-  useMutationObserver(
-    () => document.querySelector<HTMLElement>(".Header .carousel-container"),
-    () => {
-      void syncThemeColor();
-    },
-    {
-      attributes: true,
-      attributeFilter: ["impression-color"],
-    },
-  );
-}
+watch(
+  () =>
+    [frontmatter.value.color, theme.value.defaultColor, isRedirecting.value, route.path] as const,
+  ([color, defaultColor, redirecting, path]) => {
+    if (redirecting || path.startsWith("/p/")) return;
+    themeStore.setSeedColor(color, defaultColor);
+  },
+  { immediate: true },
+);
 
 watch(
   () => route.path,
@@ -122,27 +125,15 @@ watch(
   },
 );
 
-/**
- * 路由过渡完成后刷新动态配色
- */
-function onAfterEnter(): void {
-  if (!isRedirecting.value) {
-    void syncThemeColor();
-  }
-}
-
 onMounted(() => {
   if (isClient()) {
     randomGreeting.value = getFormattedRandomPhrase();
-    if (!route.path.startsWith("/p/")) {
-      void syncThemeColor();
-    }
   }
 });
 </script>
 
 <template>
-  <div class="MainLayout" :inert="searchStore.isSearchActive">
+  <div class="MainLayout">
     <a href="#content-flow" class="skip-link visually-hidden" @click="skipToMain">
       跳转到主要内容
     </a>
@@ -159,13 +150,13 @@ onMounted(() => {
       </Teleport>
       <template v-if="!isRedirecting">
         <NavBar />
-        <AppBar v-if="!isAboveBreakpoint" />
+        <AppBar v-if="!isDesktopNav" />
         <SearchOverlay />
       </template>
     </ClientOnly>
 
-    <Transition v-if="!isRedirecting" name="layout" mode="out-in" @after-enter="onAfterEnter">
-      <div id="content-flow" class="content-flow" :key="route.path">
+    <Transition v-if="!isRedirecting" name="layout" mode="out-in">
+      <div id="content-flow" ref="contentFlowRef" :key="route.path" class="content-flow">
         <main v-if="frontmatter.home" class="home-content" tabindex="-1">
           <div class="avatar-box">
             <p class="greeting">
@@ -187,7 +178,7 @@ onMounted(() => {
           </hgroup>
           <ArticleMasonry />
         </main>
-        <component v-else :is="currentLayout" />
+        <component :is="currentLayout" v-else />
         <ClientOnly>
           <ScrollToTop />
         </ClientOnly>

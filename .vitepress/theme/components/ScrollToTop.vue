@@ -1,37 +1,32 @@
 <script setup lang="ts">
-import { ref, computed, onMounted } from "vue";
+import { computed, useId } from "vue";
 import { useScroll } from "@vueuse/core";
+import { useContentScroll } from "../composables/useContentScroll";
 
-/** 内容滚动容器引用 */
-const scrollContainer = ref<HTMLElement | null>(null);
+/** 主内容滚动容器与回到顶部方法 */
+const { scrollContainer, scrollToTop } = useContentScroll();
+/** 纵向滚动偏移状态 */
 const { y } = useScroll(scrollContainer, { offset: { top: 500 } });
+/** 回到顶部按钮唯一 ID */
+const fabId = useId();
 
 /** 是否显示返回顶部按钮 */
 const isScrolled = computed(() => y.value > 500);
-
-onMounted(() => {
-  scrollContainer.value = document.querySelector(".content-flow");
-});
-
-/** 平滑滚动至页面顶部 */
-function scrollToTop(): void {
-  scrollContainer.value?.scrollTo({ top: 0, behavior: "smooth" });
-}
 </script>
 
 <template>
   <div class="ScrollToTop" :class="{ visible: isScrolled }">
     <m3e-fab
-      id="scroll-to-top-fab"
+      :id="fabId"
       variant="secondary-container"
       size="medium"
       lowered
       aria-label="滚动到顶部"
-      @click="scrollToTop"
+      @click="scrollToTop()"
     >
       <m3e-icon name="arrow_upward"></m3e-icon>
     </m3e-fab>
-    <m3e-tooltip for="scroll-to-top-fab" position="before">返回顶部</m3e-tooltip>
+    <m3e-tooltip :for="fabId" position="before">返回顶部</m3e-tooltip>
   </div>
 </template>
 

@@ -12,7 +12,8 @@
     "docs:preview": "vitepress preview",
     "lint": "stylelint --fix \".vitepress/theme/styles/**/*.scss\" && oxlint --fix && prettier --write --log-level=warn .",
     "lint:style": "stylelint --fix \".vitepress/theme/styles/**/*.scss\"",
-    "format": "prettier --write --log-level=warn ."
+    "format": "prettier --write --log-level=warn .",
+    "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
     "@m3e/web": "^2.17.0",

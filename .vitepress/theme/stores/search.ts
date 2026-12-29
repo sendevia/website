@@ -1,25 +1,26 @@
-/**
- * 搜索状态存储
- * 管理搜索覆盖层的全局状态
- */
-
-import { defineStore } from "pinia";
 import { ref } from "vue";
+import { defineStore } from "pinia";
 
+/** 搜索覆盖层的全局状态管理 */
 export const useSearchStore = defineStore("search", () => {
+  /** 搜索覆盖层是否处于激活状态 */
   const isSearchActive = ref(false);
+
+  /** 当前搜索关键词 */
   const query = ref("");
 
-  function activate() {
+  /** 打开搜索覆盖层 */
+  function activate(): void {
     isSearchActive.value = true;
   }
 
-  function toggle() {
+  /** 切换搜索覆盖层显示状态 */
+  function toggle(): void {
     isSearchActive.value = !isSearchActive.value;
   }
 
-  /** 清空搜索：重置查询、停用覆盖层 */
-  function clearSearch() {
+  /** 清空搜索关键词并关闭覆盖层 */
+  function clearSearch(): void {
     query.value = "";
     isSearchActive.value = false;
   }

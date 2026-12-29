@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useData } from "vitepress";
 
+/** 当前页面数据与 frontmatter 元信息 */
 const { page, frontmatter } = useData();
 </script>
 

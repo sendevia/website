@@ -1,12 +1,18 @@
 import { computed, ref, watch } from "vue";
 import { defineStore } from "pinia";
-import { useColorMode, useCycleList, usePreferredDark } from "@vueuse/core";
-import { getCookie, setCookie } from "../utils/cookie";
+import { useColorMode, usePreferredDark } from "@vueuse/core";
+import type { ResolvedThemeScheme, ThemeScheme } from "../types/theme";
 import { injectHarmonizedPalette } from "../utils/colorPalette";
+import { getCookie, setCookie } from "../utils/cookie";
 import { isClient } from "../utils/env";
 
-/** 站点支持的主题模式 */
-export type ThemeScheme = "auto" | "light" | "dark";
+export type { ResolvedThemeScheme, ThemeScheme };
+
+/** 默认种子色（十六进制） */
+const DEFAULT_SEED_COLOR = "#39c5bb";
+
+/** 主题模式确定性循环顺序 */
+const SCHEME_ORDER = ["auto", "light", "dark"] as const satisfies readonly ThemeScheme[];
 
 /** 主题模式对应的图标与提示文案 */
 const THEME_SCHEME_META: Record<ThemeScheme, { icon: string; label: string }> = {
@@ -15,13 +21,13 @@ const THEME_SCHEME_META: Record<ThemeScheme, { icon: string; label: string }> = 
   dark: { icon: "dark_mode", label: "深色模式" },
 };
 
-/** 颜色十六进制格式校验正则 */
+/** 十六进制颜色格式校验正则 */
 const HEX_COLOR_RE = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/;
 
 /** 全局主题状态管理，协调 `m3e-theme` 配色、明暗模式与协调色板 */
 export const useThemeStore = defineStore("theme", () => {
   /** 当前动态种子色（十六进制） */
-  const seedColor = ref("#39c5bb");
+  const seedColor = ref(DEFAULT_SEED_COLOR);
 
   /** 系统深色偏好 */
   const preferredDark = usePreferredDark();
@@ -49,31 +55,28 @@ export const useThemeStore = defineStore("theme", () => {
   });
 
   /** 实际生效的明暗状态 */
-  const resolvedScheme = computed<"light" | "dark">(() => {
+  const resolvedScheme = computed<ResolvedThemeScheme>(() => {
     if (scheme.value === "auto") {
       return preferredDark.value ? "dark" : "light";
     }
     return scheme.value;
   });
 
-  /** 模式循环切换器 */
-  const { next: nextScheme } = useCycleList<ThemeScheme>(["auto", "light", "dark"], {
-    initialValue: scheme.value,
-  });
-
-  /** 当前主题图标名 */
+  /** 当前主题模式对应的图标名 */
   const currentIcon = computed(() => THEME_SCHEME_META[scheme.value].icon);
 
-  /** 当前主题文案 */
+  /** 当前主题模式对应的提示文案 */
   const currentLabel = computed(() => THEME_SCHEME_META[scheme.value].label);
 
-  /** 同步 `html.light` / `html.dark` 类名以支持 Markdown 明暗图与协调色令牌 */
+  /** 同步 `html.light` / `html.dark` 类名与 `style.colorScheme` */
   watch(
     resolvedScheme,
     (resolved) => {
       if (!isClient()) return;
-      document.documentElement.classList.toggle("dark", resolved === "dark");
-      document.documentElement.classList.toggle("light", resolved === "light");
+      const root = document.documentElement;
+      root.classList.toggle("dark", resolved === "dark");
+      root.classList.toggle("light", resolved === "light");
+      root.style.colorScheme = resolved;
     },
     { immediate: true },
   );
@@ -88,11 +91,10 @@ export const useThemeStore = defineStore("theme", () => {
     { immediate: true },
   );
 
-  /**
-   * 循环切换主题模式（跟随系统 → 亮色 → 深色）
-   */
+  /** 按 `auto → light → dark` 顺序确定性循环切换主题模式 */
   function cycleScheme(): void {
-    scheme.value = nextScheme();
+    const currentIndex = SCHEME_ORDER.indexOf(scheme.value);
+    scheme.value = SCHEME_ORDER[(currentIndex + 1) % SCHEME_ORDER.length];
   }
 
   /**
@@ -100,7 +102,7 @@ export const useThemeStore = defineStore("theme", () => {
    * @param hex - 目标十六进制颜色
    * @param fallback - 无效颜色时的回退值
    */
-  function setSeedColor(hex: string | null | undefined, fallback = "#39c5bb"): void {
+  function setSeedColor(hex: string | null | undefined, fallback = DEFAULT_SEED_COLOR): void {
     const candidate = hex?.trim();
     const target = candidate && HEX_COLOR_RE.test(candidate) ? candidate : fallback;
     if (seedColor.value !== target) {

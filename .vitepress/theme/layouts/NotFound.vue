@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { useRouter } from "vitepress";
+import { navigateSpa } from "../utils/navigation";
 
+/** VitePress 路由实例 */
 const router = useRouter();
 
-/** 跳转回站点首页 */
+/**
+ * 跳转回站点首页
+ * @param event - 鼠标点击事件
+ */
 function goHome(event: MouseEvent): void {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-    return;
-  }
-  event.preventDefault();
-  void router.go("/");
+  navigateSpa(event, "/", router);
 }
 </script>
 

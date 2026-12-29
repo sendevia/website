@@ -1,17 +1,8 @@
 import { defineConfig } from "vitepress";
 import packageJson from "../package.json" with { type: "json" };
 
-import type { ThemeConfig } from "../types/types.ts";
-
-import { align } from "@mdit/plugin-align";
-import { anchor } from "./theme/utils/mdCustomAnchor.ts";
-import { footnote } from "@mdit/plugin-footnote";
-import { imgMark } from "@mdit/plugin-img-mark";
-import { sectionWrapper } from "./theme/utils/mdSectionWrapper.ts";
-import { symbol } from "./theme/utils/mdSymbol.ts";
-import { tab } from "@mdit/plugin-tab";
-import { table } from "./theme/utils/mdTable.ts";
-import { tasklist } from "@mdit/plugin-tasklist";
+import type { ThemeConfig } from "./theme/types/theme.ts";
+import { registerMarkdownPlugins } from "./markdown/index.ts";
 
 export default defineConfig<ThemeConfig>({
   base: "/",
@@ -30,17 +21,12 @@ export default defineConfig<ThemeConfig>({
       allowed: ["id", "class"],
     },
     cjkFriendlyEmphasis: true,
-    codeCopyButtonTitle: "复制代码",
+    codeCopyButton: {
+      tooltipText: "复制代码",
+      copiedText: "已复制",
+    },
     config(md) {
-      md.use(align);
-      md.use(anchor, { levels: [1, 2, 3, 4] });
-      md.use(footnote);
-      md.use(imgMark);
-      md.use(sectionWrapper);
-      md.use(symbol);
-      md.use(tab, { name: "tabs" });
-      md.use(table);
-      md.use(tasklist, { label: true });
+      registerMarkdownPlugins(md);
     },
     image: {
       lazyLoad: true,
@@ -100,7 +86,6 @@ export default defineConfig<ThemeConfig>({
       },
     ],
   ],
-  metaChunk: true,
   lastUpdated: true,
   themeConfig: {
     defaultColor: "#39c5bb",
@@ -139,10 +124,6 @@ export default defineConfig<ThemeConfig>({
   vite: {
     build: {
       minify: true,
-    },
-    plugins: [],
-    define: {
-      __VUE_PROD_HYDRATION_MISMATCH_DETAILS__: "true",
     },
   },
 });

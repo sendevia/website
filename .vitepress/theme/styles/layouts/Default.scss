@@ -17,6 +17,7 @@
     position: relative;
     width: 100%;
     overflow: auto;
+    overscroll-behavior: contain;
     scrollbar-width: thin;
     scroll-behavior: smooth;
     scroll-padding-top: 120px;
