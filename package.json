@@ -1,7 +1,7 @@
 {
   "name": "sendevia-website",
   "private": true,
-  "version": "26.12.504",
+  "version": "26.12.518",
   "type": "module",
   "packageManager": "pnpm@12.31.0",
   "scripts": {
