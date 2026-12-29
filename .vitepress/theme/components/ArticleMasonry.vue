@@ -271,7 +271,7 @@ function handleCardClick(event: MouseEvent, url: string): void {
 
           <div class="settings-body">
             <div class="section">
-              <h3 class="section-title">排序</h3>
+              <p class="section-title">排序</p>
               <div class="option-row">
                 <m3e-button-group variant="connected" size="small">
                   <m3e-button
@@ -305,7 +305,7 @@ function handleCardClick(event: MouseEvent, url: string): void {
             </div>
 
             <div class="section">
-              <h3 class="section-title">每页显示</h3>
+              <p class="section-title">每页显示</p>
               <m3e-button-group variant="connected" size="small">
                 <m3e-button
                   v-for="opt in PAGE_SIZE_OPTIONS"
@@ -320,7 +320,7 @@ function handleCardClick(event: MouseEvent, url: string): void {
 
             <div v-if="!hasPresetCategory && postsStore.allCategories.length > 0" class="section">
               <div class="section-header">
-                <h3 class="section-title">分类</h3>
+                <p class="section-title">分类</p>
                 <m3e-button
                   v-if="selectedCategory"
                   variant="text"
@@ -345,7 +345,7 @@ function handleCardClick(event: MouseEvent, url: string): void {
 
             <div v-if="currentCategoryTags.length > 0" class="section">
               <div class="section-header">
-                <h3 class="section-title">标签</h3>
+                <p class="section-title">标签</p>
                 <m3e-button
                   v-if="selectedTags.length > 0"
                   variant="text"

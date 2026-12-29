@@ -85,7 +85,11 @@ p {
   input,
   select,
   textarea,
-  [tabindex]:not([tabindex="-1"])
+  pre[tabindex]:not([tabindex="-1"]),
+  img[tabindex]:not([tabindex="-1"]),
+  div[tabindex]:not([tabindex="-1"]),
+  section[tabindex]:not([tabindex="-1"]),
+  [role="button"][tabindex]:not([tabindex="-1"])
 ):focus-visible {
   outline: 3px solid var(--md-sys-color-primary);
   outline-offset: 2px;

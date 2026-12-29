@@ -237,9 +237,9 @@ onUnmounted(() => {
         </template>
         <template v-else>
           <div class="single">
-            <h1 class="overlay" aria-hidden="true" m3e-toc-ignore>
+            <span class="overlay" aria-hidden="true">
               {{ frontmatter.title || page.title }}
-            </h1>
+            </span>
             <h1
               m3e-toc-ignore
               :style="`background-image: url(${getGradientUrl(impressionList[0])})`"

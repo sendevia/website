@@ -17,7 +17,8 @@
     transform var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-duration-short1);
 
   .carousel-container .single {
-    h1 {
+    h1,
+    .overlay {
       transition:
         opacity var(--md-sys-motion-spring-slow-effects),
         transform var(--md-sys-motion-spring-slow-spatial);
@@ -39,7 +40,8 @@
   transform: scale(0.985);
 
   .carousel-container .single {
-    h1 {
+    h1,
+    .overlay {
       opacity: 0;
       transform: translateX(-5%);
     }
@@ -76,7 +78,8 @@
       height: 100%;
       overflow: hidden;
 
-      h1 {
+      h1,
+      .overlay {
         @keyframes title-gradient {
           0% {
             background-size: 100%;
