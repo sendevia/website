@@ -110,6 +110,13 @@ export default defineConfig<ThemeConfig>({
       },
     ],
   } satisfies ThemeConfig,
+  vue: {
+    template: {
+      compilerOptions: {
+        isCustomElement: (tag) => tag.startsWith("m3e-"),
+      },
+    },
+  },
   vite: {
     build: {
       minify: true,

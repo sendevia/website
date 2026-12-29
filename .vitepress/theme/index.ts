@@ -3,6 +3,7 @@ import { createPinia } from "pinia";
 
 import Default from "./layouts/Default.vue";
 import NotFound from "./layouts/NotFound.vue";
+import { registerM3eComponents } from "./utils/m3e";
 
 import AnchorLink from "./components/AnchorLink.vue";
 import AppBar from "./components/AppBar.vue";
@@ -22,8 +23,9 @@ import StateLayer from "./components/StateLayer.vue";
 export default {
   Layout: Default,
   NotFound: NotFound,
-  enhanceApp({ app }) {
+  async enhanceApp({ app }) {
     app.use(createPinia());
+    await registerM3eComponents();
     app.component("MainLayout", Default);
     app.component("AnchorLink", AnchorLink);
     app.component("AppBar", AppBar);
