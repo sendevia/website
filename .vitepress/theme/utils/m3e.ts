@@ -18,6 +18,7 @@ export async function registerM3eComponents(): Promise<void> {
     import("@m3e/web/nav-bar"),
     import("@m3e/web/nav-rail"),
     import("@m3e/web/card"),
+    import("@m3e/web/carousel"),
     import("@m3e/web/chips"),
     import("@m3e/web/dialog"),
     import("@m3e/web/divider"),

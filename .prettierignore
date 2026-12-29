@@ -2,4 +2,5 @@ dist
 cache
 node_modules
 public
+posts
 .agents
