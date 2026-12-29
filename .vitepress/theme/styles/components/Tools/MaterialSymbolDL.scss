@@ -3,8 +3,7 @@
 .MaterialSymbolDL {
   display: flex;
   flex-direction: column;
-  gap: 36px;
-  padding-inline: 12px;
+  gap: 24px;
 }
 
 .section {
@@ -12,22 +11,23 @@
     display: flex;
     flex-flow: row wrap;
     align-items: center;
-    justify-content: center;
-    gap: 16px;
+    gap: 12px;
 
-    .MaterialInput {
-      flex-grow: 1;
-      width: unset;
-    }
-
-    .MaterialButton {
-      flex-shrink: 0;
+    .icon-input {
+      flex: 1 1 240px;
     }
   }
 
   &.queue {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+
     .header {
-      margin-bottom: 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
     }
 
     .grid {
@@ -39,17 +39,20 @@
         display: flex;
         flex-direction: column;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         position: relative;
-        border-radius: var(--md-sys-shape-corner-small);
-        padding: 8px;
-        height: max-content;
+        border: none;
+        border-radius: var(--md-sys-shape-corner-medium);
+        padding: 10px 8px;
+        color: var(--md-sys-color-on-surface);
+        background-color: var(--md-sys-color-surface-container-highest);
         overflow: hidden;
         cursor: pointer;
         user-select: none;
 
         .preview-icon {
-          font-size: 32px;
+          font-size: 2rem;
+          line-height: 1;
         }
 
         .icon-name {
@@ -60,7 +63,7 @@
         }
 
         &::before {
-          @include Mixin.material-symbols("delete_forever", $size: 42rem);
+          @include Mixin.material-symbols("delete_forever", $size: 2.25rem);
 
           display: flex;
           align-items: center;
@@ -68,15 +71,20 @@
           position: absolute;
           inset: 0;
           color: var(--md-sys-color-on-error);
+          background-color: var(--md-sys-color-error);
           opacity: 0;
           pointer-events: none;
+          transition: opacity var(--md-sys-motion-spring-fast-effects);
         }
 
-        &:hover {
-          &::before {
-            background-color: var(--md-sys-color-error);
-            opacity: 1;
-          }
+        &:hover::before,
+        &:focus-visible::before {
+          opacity: 1;
+        }
+
+        &:focus-visible {
+          outline: 2px solid var(--md-sys-color-primary);
+          outline-offset: 2px;
         }
 
         &.duplicate {

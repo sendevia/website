@@ -1,43 +1,48 @@
 <script setup lang="ts">
-import { ref } from "vue";
 import { useClipboard } from "@vueuse/core";
+import { showSnackbar } from "../utils/snackbar";
 
 interface Props {
   /** 锚点链接地址 */
   href: string;
-  /** 锚点显示的字符串 */
+  /** Material Symbols 图标名 */
   symbol?: string;
-  /** 锚点的类名称 */
+  /** 附加类名 */
   className?: string;
 }
 
 const props = withDefaults(defineProps<Props>(), {
-  symbol: "",
+  symbol: "link",
   className: "",
 });
 
-const { copy: copyToClipboard } = useClipboard();
-const isCopied = ref(false);
+const { copy } = useClipboard();
 
-const handleClick = async (event: MouseEvent) => {
+/**
+ * 复制带锚点的完整页面链接并弹出提示
+ * @param event - 点击事件
+ */
+async function handleClick(event: MouseEvent): Promise<void> {
   event.preventDefault();
   const anchorId = props.href.startsWith("#") ? props.href : `#${props.href}`;
   const fullUrl = `${window.location.origin}${window.location.pathname}${anchorId}`;
-  await copyToClipboard(fullUrl);
-  isCopied.value = true;
-  setTimeout(() => {
-    isCopied.value = false;
-  }, 1000);
-};
+  await copy(fullUrl);
+  await showSnackbar("标题链接已复制");
+}
 </script>
 
 <template>
   <span :class="className">
-    <a :href="href" class="symbol" @click="handleClick">
-      <StateLayer />
-      {{ symbol }}
-    </a>
-    <span v-if="isCopied" class="feedback">已复制</span>
+    <m3e-icon-button
+      class="symbol-btn"
+      variant="standard"
+      size="small"
+      :href="href"
+      aria-label="复制标题链接"
+      @click="handleClick"
+    >
+      <m3e-icon :name="symbol || 'link'"></m3e-icon>
+    </m3e-icon-button>
   </span>
 </template>
 

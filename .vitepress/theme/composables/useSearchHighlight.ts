@@ -1,5 +1,6 @@
 import { watch, nextTick } from "vue";
 import { useRoute } from "vitepress";
+import { isClient } from "../utils/env";
 
 /**
  * 在文章页面中定位并高亮搜索关键词
@@ -15,6 +16,7 @@ export function useSearchHighlight() {
   watch(
     () => route.path,
     () => {
+      if (!isClient()) return;
       const keyword = sessionStorage.getItem("search:keyword");
       const url = sessionStorage.getItem("search:url");
 

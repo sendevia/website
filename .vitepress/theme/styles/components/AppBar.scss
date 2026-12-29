@@ -1,47 +1,18 @@
-@use "../Mixin";
-
 .AppBar {
-  display: flex;
-  grid-column: 2 / 3;
-  align-items: center;
-  justify-content: start;
-  position: absolute;
-  top: -64px;
+  position: fixed;
+  top: 0;
   right: 0;
-  z-index: 998;
-  padding-inline: 8px;
-  width: 100%;
-  height: 64px;
-  color: var(--md-sys-color-on-surface);
-  background-color: transparent;
-  overflow: hidden;
-  transition: var(--md-sys-motion-spring-slow-effect-duration)
-    var(--md-sys-motion-spring-slow-effect);
-  flex-flow: column nowrap;
+  left: 0;
+  z-index: 90;
+  pointer-events: none;
 
-  .action-btn {
-    button {
-      position: absolute;
-      top: 0;
-      right: 0;
-      z-index: 2;
-      margin: 8px;
-      transition:
-        right var(--md-sys-motion-spring-slow-effect-duration)
-          var(--md-sys-motion-spring-slow-effect),
-        top var(--md-sys-motion-spring-slow-spatial-duration)
-          var(--md-sys-motion-spring-slow-spatial);
-    }
+  .app-bar {
+    --m3e-app-bar-container-color: transparent;
+
+    pointer-events: auto;
   }
 
-  &.hidden {
-    top: -64px;
-  }
-
-  @media screen and (width <= 840px) {
-    top: 0;
-    width: 100%;
-    opacity: 1;
-    visibility: visible;
+  @media print {
+    display: none !important;
   }
 }

@@ -1,41 +1,39 @@
 <script setup lang="ts">
 import { ref, computed, watch, onMounted, nextTick } from "vue";
-import { useRoute } from "vitepress";
+import { useData, useRoute } from "vitepress";
 import { useTitle, useMutationObserver } from "@vueuse/core";
-import { generatePaletteTokens, injectPaletteTokens } from "../utils/colorPalette";
 import { getFormattedRandomPhrase } from "../utils/phrases";
-import { useData } from "vitepress";
 import { usePostStore } from "../stores/posts";
+import { useSearchStore } from "../stores/search";
+import { useThemeStore } from "../stores/theme";
 import { isClient } from "../utils/env";
 import { useScreenWidth } from "../composables/useScreenWidth";
 import ArticleLayout from "./Article.vue";
-import ComponentsLayout from "./Components.vue";
 import NotFoundLayout from "./NotFound.vue";
 import ToolsLayout from "./Tools.vue";
 import SearchOverlay from "../components/SearchOverlay.vue";
+import SplashScreen from "../components/SplashScreen.vue";
 
-/** 全局数据与路由状态 */
+/** 全局站点数据与路由状态 */
 const { site, page, frontmatter, theme } = useData();
 const route = useRoute();
 const postStore = usePostStore();
+const searchStore = useSearchStore();
+const themeStore = useThemeStore();
 const isRedirecting = ref(false);
 const pageTitle = useTitle();
-const randomGreeting = ref(getFormattedRandomPhrase());
+const randomGreeting = ref("你好，欢迎来访");
 const { isAboveBreakpoint } = useScreenWidth();
 
-/** 布局映射表 */
+/** 布局组件映射表 */
 const layoutMap = {
   article: ArticleLayout,
-  components: ComponentsLayout,
   tools: ToolsLayout,
 } as const;
 
 type LayoutKey = keyof typeof layoutMap;
 
-/**
- * 计算当前应该渲染的布局组件
- * @returns {Component | null} 布局组件或空
- */
+/** 计算当前路由对应的内容布局 */
 const currentLayout = computed(() => {
   if (isRedirecting.value) return null;
   if (frontmatter.value.home) return null;
@@ -45,9 +43,22 @@ const currentLayout = computed(() => {
 });
 
 /**
- * 检查路径是否符合短链格式并执行重定向
- * @param {string} path 待检测的路径
- * @returns {boolean} 是否正在执行重定向
+ * 跳过重复导航并将焦点移至主内容区
+ * @param event - 点击事件
+ */
+function skipToMain(event: MouseEvent): void {
+  event.preventDefault();
+  const mainEl = document.querySelector<HTMLElement>("main");
+  if (mainEl) {
+    mainEl.focus();
+    mainEl.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+}
+
+/**
+ * 检查短链路径并跳转至完整文章地址
+ * @param path - 当前访问路径
+ * @returns 是否触发了重定向
  */
 function checkAndRedirect(path: string): boolean {
   if (isRedirecting.value) return true;
@@ -55,9 +66,7 @@ function checkAndRedirect(path: string): boolean {
 
   const match = path.match(/^\/p\/([a-zA-Z0-9]+)\/?$/);
   if (match) {
-    const id = match[1];
-    const post = postStore.getPostById(id);
-
+    const post = postStore.getPostById(match[1]);
     if (post) {
       isRedirecting.value = true;
       if (isClient()) {
@@ -70,45 +79,23 @@ function checkAndRedirect(path: string): boolean {
   return false;
 }
 
-let isProcessingPalette = false;
-
 /**
- * 根据当前页面环境更新 Material Design 全局色板
- * 逻辑：优先尝试从 Header 的 impression-color 属性提取，否则使用主题默认色
+ * 根据当前页头印象色或默认配置同步主题种子色
  */
-async function updatePalette() {
+async function syncThemeColor(): Promise<void> {
   if (isRedirecting.value || route.path.startsWith("/p/")) return;
-  if (isProcessingPalette) return;
-
-  isProcessingPalette = true;
-  try {
-    await nextTick();
-
-    // 基础色：来自主题配置
-    const defaultColor = theme.value.defaultColor;
-
-    // 尝试寻找文章头部的动态色彩属性
-    const el = document.querySelector(".Header div.carousel-container");
-    const colorAttr = el?.getAttribute("impression-color");
-
-    const hex =
-      colorAttr && /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/.test(colorAttr) ? colorAttr : defaultColor;
-
-    injectPaletteTokens(generatePaletteTokens(hex));
-  } finally {
-    isProcessingPalette = false;
-  }
+  await nextTick();
+  const headerEl = document.querySelector<HTMLElement>(".Header .carousel-container");
+  const colorAttr = headerEl?.getAttribute("impression-color");
+  themeStore.setSeedColor(colorAttr ?? frontmatter.value.color, theme.value.defaultColor);
 }
 
-/**
- * 监听 Header 元素的属性变化
- * 当文章轮播图切换导致 impression-color 改变时，实时更新色板
- */
 if (isClient()) {
   useMutationObserver(
-    // 明确指定 querySelector 返回的是 HTMLElement 类型
-    () => document.querySelector<HTMLElement>(".Header div.carousel-container"),
-    () => updatePalette(),
+    () => document.querySelector<HTMLElement>(".Header .carousel-container"),
+    () => {
+      void syncThemeColor();
+    },
     {
       attributes: true,
       attributeFilter: ["impression-color"],
@@ -116,7 +103,6 @@ if (isClient()) {
   );
 }
 
-/** 处理短链重定向 */
 watch(
   () => route.path,
   (newPath) => {
@@ -127,58 +113,87 @@ watch(
   { immediate: true },
 );
 
-/** 进入首页时更新随机问候语 */
 watch(
   () => frontmatter.value.home,
   (isHome) => {
-    if (isHome) {
+    if (isHome && isClient()) {
       randomGreeting.value = getFormattedRandomPhrase();
     }
   },
 );
 
-/** 进入后更新色板 */
-function onAfterEnter() {
-  if (!isRedirecting.value) updatePalette();
+/**
+ * 路由过渡完成后刷新动态配色
+ */
+function onAfterEnter(): void {
+  if (!isRedirecting.value) {
+    void syncThemeColor();
+  }
 }
 
 onMounted(() => {
-  if (isClient() && !route.path.startsWith("/p/")) {
-    updatePalette();
+  if (isClient()) {
+    randomGreeting.value = getFormattedRandomPhrase();
+    if (!route.path.startsWith("/p/")) {
+      void syncThemeColor();
+    }
   }
 });
 </script>
 
 <template>
-  <div class="MainLayout">
+  <div class="MainLayout" :inert="searchStore.isSearchActive">
+    <a href="#content-flow" class="skip-link visually-hidden" @click="skipToMain">
+      跳转到主要内容
+    </a>
+    <SplashScreen />
     <ClientOnly>
+      <Teleport to="body">
+        <m3e-theme
+          :color="themeStore.seedColor"
+          :scheme="themeStore.resolvedScheme"
+          variant="tonal-spot"
+          motion="expressive"
+          strong-focus
+        />
+      </Teleport>
       <template v-if="!isRedirecting">
         <NavBar />
         <AppBar v-if="!isAboveBreakpoint" />
         <SearchOverlay />
-        <Transition name="layout" mode="out-in" @after-enter="onAfterEnter">
-          <div class="content-flow" :key="route.path">
-            <main v-if="frontmatter.home" class="home-content">
-              <div class="avatar-box">
-                <h3>
-                  {{ randomGreeting }}
-                </h3>
-                <img src="/assets/images/avatar_transparent.webp" alt="" />
-                <span></span>
-              </div>
-              <hgroup class="title">
-                <h1>欢迎访问 {{ site.title }}</h1>
-                <h4>这是一个{{ site.description }}</h4>
-              </hgroup>
-              <ArticleMasonry />
-            </main>
-            <component v-else :is="currentLayout" />
-            <ScrollToTop />
-            <Footer />
-          </div>
-        </Transition>
       </template>
     </ClientOnly>
+
+    <Transition v-if="!isRedirecting" name="layout" mode="out-in" @after-enter="onAfterEnter">
+      <div id="content-flow" class="content-flow" :key="route.path">
+        <main v-if="frontmatter.home" class="home-content" tabindex="-1">
+          <div class="avatar-box">
+            <p class="greeting">
+              {{ randomGreeting }}
+            </p>
+            <img
+              src="/assets/images/avatar_transparent.webp"
+              alt=""
+              aria-hidden="true"
+              width="300"
+              height="300"
+              fetchpriority="high"
+            />
+            <span aria-hidden="true"></span>
+          </div>
+          <hgroup class="title">
+            <h1>欢迎访问 {{ site.title }}</h1>
+            <p class="subtitle">这是一个{{ site.description }}</p>
+          </hgroup>
+          <ArticleMasonry />
+        </main>
+        <component v-else :is="currentLayout" />
+        <ClientOnly>
+          <ScrollToTop />
+        </ClientOnly>
+        <Footer />
+      </div>
+    </Transition>
   </div>
 </template>
 

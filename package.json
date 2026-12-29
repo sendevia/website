@@ -15,8 +15,11 @@
     "format": "prettier --write --log-level=warn ."
   },
   "dependencies": {
+    "@m3e/web": "^2.17.0",
     "@material/material-color-utilities": "0.4",
+    "lit": "^3.3.3",
     "pinia": "^3",
+    "tslib": "^2.9.1",
     "vue": "^3"
   },
   "devDependencies": {

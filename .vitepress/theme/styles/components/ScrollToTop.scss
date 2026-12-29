@@ -1,22 +1,31 @@
-@use "../Mixin";
-
 .ScrollToTop {
   position: fixed;
-  right: 48px;
-  bottom: 48px;
+  right: 32px;
+  bottom: 32px;
   z-index: 21;
   opacity: 0;
   visibility: hidden;
+  pointer-events: none;
   user-select: none;
-  transition: var(--md-sys-motion-spring-fast-effect-duration)
-    var(--md-sys-motion-spring-fast-effect);
+  transition:
+    opacity var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-spring-fast-spatial),
+    visibility var(--md-sys-motion-spring-fast-effects);
+  transform: translateY(12px) scale(0.92);
 
   &.visible {
     opacity: 1;
     visibility: visible;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
   }
 
   @media screen and (width <= 840px) {
-    bottom: 112px;
+    right: 20px;
+    bottom: 96px;
+  }
+
+  @media print {
+    display: none !important;
   }
 }

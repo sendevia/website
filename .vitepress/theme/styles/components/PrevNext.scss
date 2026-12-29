@@ -2,36 +2,34 @@
 
 .PrevNext {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin-block: 12px 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 32px 16px;
 
-  a {
-    display: flex;
-    flex-direction: column;
-    gap: 9px;
-    position: relative;
-    border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large)
-      var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large);
-    padding-block: 18px;
-    padding-inline: 24px;
+  .nav-card {
+    --m3e-card-shape: var(--md-sys-shape-corner-extra-large);
+    --m3e-card-padding: 0;
+
     width: 100%;
-    height: auto;
-    text-decoration: none !important;
-    background-color: var(--md-sys-color-surface-container-low);
-    overflow: hidden;
-    user-select: none;
-    transition: border-radius var(--md-sys-motion-spring-fast-spatial-duration)
-      var(--md-sys-motion-spring-fast-spatial);
+
+    .card-inner {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding: 18px 24px;
+      width: 100%;
+    }
 
     .label {
       @include Mixin.typescale-style("label-medium");
 
-      display: flex;
+      display: inline-flex;
       align-items: center;
+      gap: 6px;
       color: var(--md-sys-color-on-surface-variant);
 
-      &::before {
-        @include Mixin.material-symbols($size: 18rem);
+      m3e-icon {
+        --m3e-icon-size: 1.125rem;
       }
     }
 
@@ -39,6 +37,8 @@
       @include Mixin.typescale-style("title-large");
 
       color: var(--md-sys-color-on-surface);
+      text-wrap: balance;
+      overflow-wrap: break-word;
       font-variation-settings: "wght" 600;
     }
 
@@ -46,12 +46,8 @@
       grid-column: 1 / 2;
       text-align: start;
 
-      .label {
-        flex-direction: row;
-
-        &::before {
-          content: "arrow_back";
-        }
+      .card-inner {
+        align-items: flex-start;
       }
     }
 
@@ -59,85 +55,19 @@
       grid-column: 2 / 3;
       text-align: end;
 
-      .label {
-        flex-direction: row-reverse;
-
-        &::before {
-          content: "arrow_forward";
-        }
-      }
-    }
-
-    &:active {
-      border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large)
-        var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large);
-    }
-
-    &:focus-visible {
-      @include Mixin.focus-ring($thickness: 3, $offset: 2);
-    }
-  }
-
-  &:has(a.next):has(a.prev) {
-    a {
-      &.prev {
-        border-radius: var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-none)
-          var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-extra-large);
-      }
-
-      &.next {
-        border-radius: var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-extra-large)
-          var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-none);
-      }
-
-      &:active {
-        &.prev {
-          border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-none)
-            var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-large);
-        }
-
-        &.next {
-          border-radius: var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-large)
-            var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-none);
-        }
+      .card-inner {
+        align-items: flex-end;
       }
     }
   }
 
   @media screen and (width <= 600px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
 
-    a {
+    .nav-card {
       &.prev,
       &.next {
         grid-column: auto;
-      }
-    }
-
-    &:has(a.next):has(a.prev) {
-      a {
-        &.prev {
-          border-radius: var(--md-sys-shape-corner-extra-large)
-            var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-none)
-            var(--md-sys-shape-corner-none);
-        }
-
-        &.next {
-          border-radius: var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-none)
-            var(--md-sys-shape-corner-extra-large) var(--md-sys-shape-corner-extra-large);
-        }
-
-        &:active {
-          &.prev {
-            border-radius: var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large)
-              var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-none);
-          }
-
-          &.next {
-            border-radius: var(--md-sys-shape-corner-none) var(--md-sys-shape-corner-none)
-              var(--md-sys-shape-corner-large) var(--md-sys-shape-corner-large);
-          }
-        }
       }
     }
   }

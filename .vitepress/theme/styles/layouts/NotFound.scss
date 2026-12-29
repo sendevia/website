@@ -1,6 +1,6 @@
 @use "../Mixin";
 
-.notfound {
+.NotFound {
   display: flex;
   flex-direction: column;
   grid-column: span 12;
@@ -13,35 +13,59 @@
   #notfound-information {
     display: flex;
     flex-direction: column;
-    gap: 12px;
-    margin-inline-start: 5px;
+    gap: 16px;
+    margin-inline-start: 4px;
 
     h1 {
-      margin: 6vh 0;
-      font-size: 100rem;
-      line-height: 100rem;
+      margin: 4vh 0;
+      font-size: 6.25rem;
+      line-height: 1;
     }
 
-    h2,
-    a {
+    .lead {
       @include Mixin.typescale-style("display-small");
+    }
+
+    .messages {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .actions {
+      margin-block-start: 8px;
+    }
+
+    .progress {
+      @include Mixin.typescale-style("title-large");
     }
   }
 
   #notfound-qrcode {
     display: flex;
     flex-flow: row wrap;
+    align-items: center;
     justify-content: flex-start;
-    gap: 15px;
-    margin-inline-start: 5px;
+    gap: 16px;
+    margin-inline-start: 4px;
 
-    span {
+    .qrcode {
       border-radius: var(--md-sys-shape-corner-medium);
       outline: 2px solid var(--md-sys-color-outline);
       width: 120px;
       height: 120px;
       background-image: var(--via-svg-qrcode-rickroll);
       background-repeat: no-repeat;
+    }
+
+    .details {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+
+      p {
+        @include Mixin.typescale-style("body-medium");
+      }
     }
   }
 
@@ -58,11 +82,11 @@
 
     #notfound-information {
       h1 {
-        font-size: 75rem;
+        font-size: 4.5rem;
       }
 
-      h3 {
-        font-size: 20rem;
+      .lead {
+        @include Mixin.typescale-style("headline-medium");
       }
     }
   }

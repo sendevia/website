@@ -7,6 +7,7 @@ export function stripMarkdown(md: string): string {
   return md
     .replace(/---[\s\S]*?---/, "") // 移除 frontmatter
     .replace(/```[\s\S]*?```/g, "") // 移除代码块
+    .replace(/^:::.*$/gm, "") // 移除自定义容器标记
     .replace(/^#{1,6}\s+/gm, "") // 移除标题标记
     .replace(/\[([^\]]*)\]\([^)]*\)/g, "$1") // 链接 [text](url) → text
     .replace(/!\[([^\]]*)\]\([^)]*\)/g, "$1") // 图片 ![alt](url) → alt

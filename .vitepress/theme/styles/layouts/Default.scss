@@ -34,7 +34,9 @@
         height: 420px;
         text-align: center;
 
-        h3 {
+        .greeting {
+          @include Mixin.typescale-style("headline-small");
+
           @keyframes avatar-box-h3 {
             0% {
               opacity: 0;
@@ -67,17 +69,13 @@
           width: max-content;
           max-width: 420px;
           color: var(--md-sys-color-on-primary-container);
-          text-align: justify;
+          text-align: start;
           background-color: var(--md-sys-color-primary-container);
           overflow: hidden;
           transition:
-            color var(--md-sys-motion-spring-slow-effect-duration)
-              var(--md-sys-motion-spring-slow-effect),
-            background-color var(--md-sys-motion-spring-slow-effect-duration)
-              var(--md-sys-motion-spring-slow-effect);
-          animation: avatar-box-h3 var(--md-sys-motion-spring-slow-spatial-duration)
-            var(--md-sys-motion-spring-slow-spatial)
-            var(--md-sys-motion-spring-fast-spatial-duration) both;
+            color var(--md-sys-motion-spring-slow-effects),
+            background-color var(--md-sys-motion-spring-slow-effects);
+          animation: avatar-box-h3 var(--md-sys-motion-spring-slow-spatial) 350ms both;
           transform-origin: 0 0;
         }
 
@@ -147,9 +145,17 @@
         h1 {
           @include Mixin.typescale-style("display-large");
 
-          font-variation-settings: "wght" 600;
           text-align: center;
+          text-wrap: balance;
           word-break: keep-all;
+          font-variation-settings: "wght" 600;
+        }
+
+        .subtitle {
+          @include Mixin.typescale-style("title-large");
+
+          color: var(--md-sys-color-on-surface-variant);
+          text-align: center;
         }
       }
     }
@@ -172,16 +178,24 @@
     }
 
     @media screen and (width <= 840px) {
-      grid-template-columns: repeat(6, 1fr);
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      grid-column: 1;
+      grid-row: 1;
+      column-gap: 12px;
       padding-block: 0;
+      padding-inline: 12px;
+      min-width: 0;
 
       .home-content {
         grid-column: span 6;
+        min-width: 0;
+        max-width: 100%;
+        overflow-x: clip;
 
         .avatar-box {
           zoom: 0.7;
 
-          h3 {
+          .greeting {
             max-width: calc(840px / 2 - 12px);
           }
         }
@@ -193,7 +207,7 @@
     }
 
     @media screen and (width <= 600px) {
-      grid-template-columns: repeat(4, 1fr);
+      grid-template-columns: repeat(4, minmax(0, 1fr));
 
       .home-content {
         grid-column: span 4;
@@ -201,7 +215,7 @@
         .avatar-box {
           zoom: 0.6;
 
-          h3 {
+          .greeting {
             max-width: 80vw;
           }
         }
@@ -214,24 +228,21 @@
   }
 
   @media screen and (width <= 840px) {
-    grid-template-columns: 0 auto;
-    grid-template-rows: auto 64px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) max-content;
   }
 }
 
 .layout-enter-active {
   transition:
-    opacity var(--md-sys-motion-spring-fast-effect-duration) var(--md-sys-motion-spring-fast-effect),
-    transform var(--md-sys-motion-spring-fast-spatial-duration)
-      var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-duration-short1);
+    opacity var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-duration-short1);
 }
 
 .layout-leave-active {
   transition:
-    opacity var(--md-sys-motion-spring-default-effect-duration)
-      var(--md-sys-motion-spring-default-effect),
-    transform var(--md-sys-motion-spring-fast-spatial-duration)
-      var(--md-sys-motion-spring-fast-spatial);
+    opacity var(--md-sys-motion-spring-default-effects),
+    transform var(--md-sys-motion-spring-fast-spatial);
 }
 
 .layout-enter-from,

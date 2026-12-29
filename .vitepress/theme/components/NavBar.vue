@@ -1,139 +1,62 @@
 <script setup lang="ts">
-import { computed, onMounted, onBeforeUnmount, ref, watch, nextTick } from "vue";
-import { useColorMode, useCycleList } from "@vueuse/core";
+import { computed, onMounted, ref, watch, nextTick } from "vue";
+import { useData, useRouter } from "vitepress";
 import { isClient } from "../utils/env";
-import { setupWidthObserver } from "../composables/useElementWidth";
-import { useData } from "vitepress";
 import { useScreenWidth } from "../composables/useScreenWidth";
 import { useSearchStore } from "../stores/search";
+import { useThemeStore } from "../stores/theme";
 import { getCookie, setCookie } from "../utils/cookie";
-import StateLayer from "./StateLayer.vue";
 
 const { page, theme } = useData();
+const router = useRouter();
 const { screenWidth, isAboveBreakpoint } = useScreenWidth();
 const searchStore = useSearchStore();
+const themeStore = useThemeStore();
 
-/** 导航栏展开/折叠状态 */
+/** 导航栏展开状态 Cookie 键名 */
+const EXPANDED_COOKIE = "navbar_expanded";
+
+/** 桌面端导航轨是否展开 */
 const isNavExpanded = ref(false);
-const cookieName = "navbar_expanded";
 
-function initNavState() {
+/** 初始化桌面端导航轨展开状态 */
+function initNavState(): void {
   if (!isClient()) return;
-  const cookieValue = getCookie(cookieName);
-  if (cookieValue === "true" && isAboveBreakpoint.value) {
-    isNavExpanded.value = true;
-  } else {
-    isNavExpanded.value = false;
-    if (getCookie(cookieName) !== "false") {
-      setCookie(cookieName, isNavExpanded.value.toString());
-    }
-  }
+  const saved = getCookie(EXPANDED_COOKIE);
+  isNavExpanded.value = saved === "true" && isAboveBreakpoint.value;
 }
 
-watch(isNavExpanded, (val) => {
-  if (isClient()) setCookie(cookieName, val.toString());
+watch(isNavExpanded, (expanded) => {
+  if (isClient()) {
+    setCookie(EXPANDED_COOKIE, String(expanded));
+    nextTick(() => window.dispatchEvent(new Event("resize")));
+  }
 });
 
 watch(isAboveBreakpoint, (above) => {
   if (!above) isNavExpanded.value = false;
 });
 
-/** 主题切换 */
-const mode = useColorMode({
-  emitAuto: true,
-  storageKey: "theme_preference",
-  storage: {
-    getItem: (key) => getCookie(key) || "auto",
-    setItem: (key, value) => setCookie(key, value),
-    removeItem: (key) => setCookie(key, "auto"),
-  },
-  onChanged: (val, defaultHandler) => {
-    defaultHandler(val);
-    if (typeof document !== "undefined") {
-      document.documentElement.classList.toggle("dark", val === "dark");
-      document.documentElement.classList.toggle("light", val === "light");
-    }
-  },
-});
-
-const { next: cycleNext } = useCycleList(["auto", "light", "dark"] as const, {
-  initialValue: mode.value as "auto" | "light" | "dark",
-});
-
-const THEME_MAP = {
-  auto: { icon: "brightness_auto", label: "跟随系统" },
-  light: { icon: "light_mode", label: "亮色模式" },
-  dark: { icon: "dark_mode", label: "深色模式" },
-} as const;
-
-const currentIcon = computed(() => THEME_MAP[mode.value as keyof typeof THEME_MAP].icon);
-const currentLabel = computed(() => THEME_MAP[mode.value as keyof typeof THEME_MAP].label);
-
-/** 标签动画状态 */
-const isLabelAnimating = ref(false);
-/** 清理函数列表 */
-const cleanupFunctions: Array<() => void> = [];
-/** 已观察元素集合 */
-const observedElements = new WeakSet<HTMLElement>();
-
-/**
- * 设置元素宽度观察器
- * @param el 目标元素
- * @param parentSelector 父级选择器
- */
-function observeWidth(el: HTMLElement, parentSelector: string) {
-  if (observedElements.has(el)) return;
-  observedElements.add(el);
-
-  const cleanup = setupWidthObserver(
-    {
-      selector: "", // 使用 targetElements 时忽略此项
-      variableName: "label-width",
-      parentSelector,
-      ignoreParentLimit: true, // 允许撑开父级
-    },
-    [el],
-  );
-  cleanupFunctions.push(cleanup);
-}
-
-/** 计算导航分段数据 */
+/** 导航项列表 */
 const navSegment = computed(() => {
   const items = theme.value.navSegment;
   return Array.isArray(items) && items.length > 0 ? items : [];
 });
 
-/** 计算导航栏容器类名 */
-const navClass = computed(() => {
-  let baseClass = "";
-  if (screenWidth.value > 840) {
-    baseClass = "rail";
-  } else if (screenWidth.value > 600) {
-    baseClass = "bar horizontal";
-  } else {
-    baseClass = "bar vertical";
-  }
-  const expansionClass = isNavExpanded.value ? "expanded" : "collapsed";
-  return `${baseClass} ${expansionClass}`;
-});
-
-/** 计算标签类名 */
-const labelClass = computed(() => [
-  isNavExpanded.value ? "right" : "bottom",
-  isLabelAnimating.value ? "animating" : "",
-]);
+/** 移动端底栏模式（平板横向展开，手机纵向紧凑） */
+const mobileBarMode = computed(() => (screenWidth.value > 600 ? "expanded" : "compact"));
 
 /**
- * 规范化路径，去除后缀及末尾斜杠
- * @param path 原始路径
+ * 规范化路径以进行激活态比对
+ * @param path - 原始路径
  */
 function normalizePath(path: string): string {
   return path.replace(/(\/index)?\.(md|html)$/, "").replace(/\/$/, "");
 }
 
 /**
- * 检查链接是否为当前活动页面的链接
- * @param link 目标链接
+ * 判断链接是否指向当前页面
+ * @param link - 目标链接
  */
 function isActive(link: string): boolean {
   const currentPath = normalizePath(page.value.relativePath);
@@ -144,140 +67,128 @@ function isActive(link: string): boolean {
 }
 
 /**
- * 检查链接是否为外部链接
- * @param link 目标链接
+ * 判断是否为外部链接
+ * @param link - 目标链接
  */
 function isExternalLink(link: string): boolean {
   return /^https?:\/\//.test(link);
 }
 
 /**
- * 键盘导航：空格键触发链接跳转
- * @param event 键盘事件
+ * 处理导航项点击，站内链接走 VitePress SPA 路由切换
+ * @param event - 点击事件
+ * @param link - 目标链接
  */
-function handleNavKeydown(event: KeyboardEvent) {
-  if (event.key === " ") {
-    event.preventDefault();
-    (event.currentTarget as HTMLAnchorElement).click();
+function handleNavClick(event: MouseEvent, link: string): void {
+  if (isExternalLink(link)) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
   }
+  event.preventDefault();
+  void router.go(link);
 }
 
-function toggleSearch() {
-  searchStore.toggle();
-}
-
-/**
- * 切换导航栏展开状态
- * @param event 鼠标事件
- */
-function toggleNav(event: MouseEvent) {
-  event.stopPropagation();
+/** 切换桌面端导航轨展开状态 */
+function toggleNav(): void {
   if (isAboveBreakpoint.value) {
     isNavExpanded.value = !isNavExpanded.value;
   }
 }
 
-function toggleTheme(event: MouseEvent) {
-  event.stopPropagation();
-  mode.value = cycleNext();
+/** 切换搜索面板开关 */
+function toggleSearch(): void {
+  searchStore.toggle();
 }
 
-/**
- * 设置 label 引用并初始化观察器
- * @param el DOM 元素
- * @param parentSelector 父级选择器
- */
-function setLabelRef(el: unknown, parentSelector: string) {
-  if (el instanceof HTMLElement) {
-    observeWidth(el, parentSelector);
-  }
+/** 循环切换明暗主题模式 */
+function toggleTheme(): void {
+  themeStore.cycleScheme();
 }
 
-function onAnimationEnd() {
-  isLabelAnimating.value = false;
-}
-
-/** 监听导航栏展开状态，触发重绘和动画 */
-watch(isNavExpanded, () => {
-  isLabelAnimating.value = true;
-  nextTick(() => {
-    window.dispatchEvent(new Event("resize"));
-  });
+onMounted(() => {
+  initNavState();
 });
-
-if (isClient()) {
-  onMounted(() => {
-    initNavState();
-    nextTick(() => {
-      window.dispatchEvent(new Event("resize"));
-    });
-  });
-
-  onBeforeUnmount(() => {
-    cleanupFunctions.forEach((cleanup) => cleanup());
-  });
-}
 </script>
 
 <template>
-  <nav class="NavBar" :class="navClass">
-    <div class="fab-container">
-      <MaterialButton
-        pattern="icon-button"
-        color="text"
+  <aside v-if="isAboveBreakpoint" class="NavBar rail" aria-label="主导航">
+    <m3e-nav-rail
+      class="nav-rail"
+      :mode="isNavExpanded ? 'expanded' : 'compact'"
+      aria-label="站点导航"
+    >
+      <m3e-icon-button
+        id="nav-rail-toggle-btn"
+        toggle
+        :selected="isNavExpanded"
         aria-label="切换导航栏宽度"
         @click="toggleNav"
-        >{{ isNavExpanded ? "menu_open" : "menu" }}</MaterialButton
       >
-      <button class="fab" aria-label="搜索" @mousedown.prevent @click.stop="toggleSearch">
-        <StateLayer />
-        <span>{{ searchStore.isSearchActive ? "close" : "search" }}</span>
-        <p :ref="(el) => setLabelRef(el, '.fab')">搜索</p>
-      </button>
-    </div>
+        <m3e-icon name="menu"></m3e-icon>
+        <m3e-icon slot="selected" name="menu_open"></m3e-icon>
+      </m3e-icon-button>
+      <m3e-tooltip for="nav-rail-toggle-btn" position="after">
+        {{ isNavExpanded ? "收起导航栏" : "展开导航栏" }}
+      </m3e-tooltip>
 
-    <div class="destinations">
-      <div
-        class="segment"
+      <m3e-fab
+        class="search-fab"
+        variant="primary-container"
+        size="small"
+        :extended="isNavExpanded"
+        :aria-label="searchStore.isSearchActive ? '关闭搜索' : '搜索'"
+        @click="toggleSearch"
+      >
+        <m3e-icon :name="searchStore.isSearchActive ? 'close' : 'search'"></m3e-icon>
+        <span slot="label">搜索</span>
+      </m3e-fab>
+
+      <m3e-nav-item
         v-for="item in navSegment"
         :key="item.link"
-        :class="isActive(item.link) ? 'active' : 'inactive'"
+        :selected="isActive(item.link)"
+        :href="item.link"
+        :target="isExternalLink(item.link) ? '_blank' : undefined"
+        :rel="isExternalLink(item.link) ? 'noopener noreferrer' : undefined"
+        @click="handleNavClick($event, item.link)"
       >
-        <a
-          :href="item.link"
-          :target="isExternalLink(item.link) ? '_blank' : undefined"
-          :aria-current="isActive(item.link) ? 'page' : undefined"
-          @keydown="handleNavKeydown"
-        >
-          <div class="accent">
-            <div class="icon">
-              <span>{{ item.icon }}</span>
-            </div>
-          </div>
-          <p
-            class="label"
-            :class="labelClass"
-            :ref="(el) => setLabelRef(el, '.segment')"
-            @animationend="onAnimationEnd"
-          >
-            {{ item.text }}
-          </p>
-        </a>
-      </div>
-    </div>
+        <m3e-icon slot="icon" :name="item.icon"></m3e-icon>
+        <m3e-icon slot="selected-icon" :name="item.icon" filled></m3e-icon>
+        {{ item.text }}
+      </m3e-nav-item>
+    </m3e-nav-rail>
 
-    <div class="actions">
-      <MaterialButton
-        pattern="icon-button"
-        class="theme-btn"
-        size="m"
-        color="text"
-        :aria-label="currentLabel"
-        :title="currentLabel"
+    <div class="rail-footer">
+      <m3e-icon-button
+        id="nav-theme-btn"
+        variant="standard"
+        :aria-label="themeStore.currentLabel"
         @click="toggleTheme"
-        >{{ currentIcon }}</MaterialButton
       >
+        <m3e-icon :name="themeStore.currentIcon"></m3e-icon>
+      </m3e-icon-button>
+      <m3e-tooltip for="nav-theme-btn" position="after">
+        {{ themeStore.currentLabel }}
+      </m3e-tooltip>
     </div>
+  </aside>
+
+  <nav v-else class="NavBar bar" aria-label="主导航">
+    <m3e-nav-bar class="nav-bar" :mode="mobileBarMode" aria-label="站点导航">
+      <m3e-nav-item
+        v-for="item in navSegment"
+        :key="item.link"
+        :selected="isActive(item.link)"
+        :href="item.link"
+        :target="isExternalLink(item.link) ? '_blank' : undefined"
+        :rel="isExternalLink(item.link) ? 'noopener noreferrer' : undefined"
+        @click="handleNavClick($event, item.link)"
+      >
+        <m3e-icon slot="icon" :name="item.icon"></m3e-icon>
+        <m3e-icon slot="selected-icon" :name="item.icon" filled></m3e-icon>
+        {{ item.text }}
+      </m3e-nav-item>
+    </m3e-nav-bar>
   </nav>
 </template>
 

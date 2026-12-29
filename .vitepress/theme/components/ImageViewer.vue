@@ -24,38 +24,33 @@ const emit = defineEmits<{
 /** 响应式双向绑定当前索引 */
 const activeIndex = useVModel(props, "currentIndex", emit);
 
-/** 常量配置 */
+/** 缩放配置常量 */
 const ZOOM_CONFIG = {
   MIN: 0.9,
-  MAX: 2.0,
+  MAX: 2.5,
   MAX_TOUCH: 5.0,
-  STEP: 0.15,
-  TOUCH_THRESHOLD: 10,
-};
+  STEP: 0.2,
+} as const;
 
-/** 状态管理 */
+const viewerEl = ref<HTMLElement | null>(null);
+const closeBtnEl = ref<HTMLElement | null>(null);
 const isVisible = ref(false);
 const isAnimating = ref(false);
-const imageTransition = ref(false);
 const imageScale = ref(1);
 const isZooming = ref(false);
 const isDragging = ref(false);
 const imagePosition = ref({ x: 0, y: 0 });
 const initialTransform = ref({ scale: 0, translateX: 0, translateY: 0 });
-
-/** 存储打开前的焦点元素 */
 const lastActiveElement = ref<HTMLElement | null>(null);
 
-/** 获取窗口尺寸 */
 const { width: winWidth, height: winHeight } = useWindowSize();
 
-/** 计算属性 */
 const currentImage = computed(() => props.images[activeIndex.value]);
 const hasPrevious = computed(() => activeIndex.value > 0);
 const hasNext = computed(() => activeIndex.value < props.images.length - 1);
 
-/** 计算图片从文章位置飞出的初始变换参数 */
-const calculateInitialTransform = () => {
+/** 计算图片飞入动画初始变换 */
+function calculateInitialTransform(): void {
   const { x, y, width, height } = props.originPosition;
   if (width > 0 && height > 0) {
     const viewportCenterX = winWidth.value / 2;
@@ -68,63 +63,74 @@ const calculateInitialTransform = () => {
       translateY: y - viewportCenterY,
     };
   }
-};
+}
 
-/** 重置缩放与平移位置 */
-const resetZoom = () => {
+/** 重置缩放与平移状态 */
+function resetZoom(): void {
   imageScale.value = 1;
   imagePosition.value = { x: 0, y: 0 };
-};
+}
 
-/** 显示查看器，并记录当前焦点 */
-const show = () => {
-  // 立即记录当前活跃元素
-  lastActiveElement.value = document.activeElement as HTMLElement;
+/** 放大图片 */
+function zoomIn(): void {
+  imageScale.value = Math.min(ZOOM_CONFIG.MAX, imageScale.value + ZOOM_CONFIG.STEP);
+}
 
+/** 缩小图片 */
+function zoomOut(): void {
+  imageScale.value = Math.max(ZOOM_CONFIG.MIN, imageScale.value - ZOOM_CONFIG.STEP);
+}
+
+/** 打开图片查看器并记录原焦点 */
+function show(): void {
+  lastActiveElement.value = document.activeElement as HTMLElement | null;
   isVisible.value = true;
   resetZoom();
   calculateInitialTransform();
 
   nextTick(() => {
-    // 延迟一帧触发动画，确保 CSS 过渡生效
     isAnimating.value = true;
-    // 将焦点转移到查看器内部的关闭按钮
-    const closeBtn = document.querySelector<HTMLElement>(".ImageViewer .close");
-    closeBtn?.focus();
+    closeBtnEl.value?.focus();
   });
-};
+}
 
-/** 隐藏查看器，并还原焦点 */
-const hide = () => {
+/** 关闭图片查看器并恢复原焦点 */
+function hide(): void {
   calculateInitialTransform();
   isAnimating.value = false;
 
-  // 等待动画结束后卸载组件并归还焦点
   setTimeout(() => {
     isVisible.value = false;
-
-    // 焦点还原逻辑
     if (lastActiveElement.value && document.body.contains(lastActiveElement.value)) {
       lastActiveElement.value.focus();
     }
-
     emit("close");
-  }, 300);
-};
+  }, 260);
+}
 
-/** 导航动作 */
-const prevImage = () => hasPrevious.value && activeIndex.value--;
-const nextImage = () => hasNext.value && activeIndex.value++;
+/** 切换上一张图片 */
+function prevImage(): void {
+  if (hasPrevious.value) activeIndex.value -= 1;
+}
 
-/** 处理键盘快捷键 */
-const handleKeyboardShortcuts = (e: KeyboardEvent) => {
+/** 切换下一张图片 */
+function nextImage(): void {
+  if (hasNext.value) activeIndex.value += 1;
+}
+
+/**
+ * 键盘快捷键与焦点陷阱处理
+ * @param e - 键盘事件
+ */
+function handleKeyboardShortcuts(e: KeyboardEvent): void {
   if (!isVisible.value) return;
 
-  // 陷阱焦点逻辑
   if (e.key === "Tab") {
-    const container = document.querySelector(".ImageViewer") as HTMLElement;
-    const focusable = container?.querySelectorAll('button, [tabindex]:not([tabindex="-1"])');
-    if (focusable?.length) {
+    const container = viewerEl.value;
+    const focusable = container?.querySelectorAll(
+      'm3e-icon-button:not([disabled]), button:not([disabled]), [tabindex]:not([tabindex="-1"])',
+    );
+    if (container && focusable?.length) {
       e.preventDefault();
       handleTabNavigation(container, focusable, e.shiftKey);
     }
@@ -143,73 +149,78 @@ const handleKeyboardShortcuts = (e: KeyboardEvent) => {
       break;
     case "+":
     case "=":
-      imageScale.value = Math.min(ZOOM_CONFIG.MAX, imageScale.value + ZOOM_CONFIG.STEP);
+      zoomIn();
       break;
     case "-":
-      imageScale.value = Math.max(ZOOM_CONFIG.MIN, imageScale.value - ZOOM_CONFIG.STEP);
+      zoomOut();
       break;
   }
-};
+}
 
-/** 键盘交互处理 */
 useEventListener("keydown", handleKeyboardShortcuts);
 
-/** 滚轮缩放与翻页 */
-const handleWheel = (e: WheelEvent) => {
+/**
+ * 滚轮缩放或按住 Shift 切图
+ * @param e - 滚轮事件
+ */
+function handleWheel(e: WheelEvent): void {
   e.preventDefault();
   if (e.shiftKey) {
     if (e.deltaY > 0) nextImage();
     else prevImage();
   } else {
-    const step = e.deltaY > 0 ? -ZOOM_CONFIG.STEP : ZOOM_CONFIG.STEP;
+    const delta = e.deltaY > 0 ? -ZOOM_CONFIG.STEP : ZOOM_CONFIG.STEP;
     imageScale.value = Math.min(
-      Math.max(imageScale.value + step, ZOOM_CONFIG.MIN),
+      Math.max(imageScale.value + delta, ZOOM_CONFIG.MIN),
       ZOOM_CONFIG.MAX,
     );
   }
-};
+}
 
-/** 拖拽逻辑 */
 const dragStart = { x: 0, y: 0, imgX: 0, imgY: 0 };
-const handleMouseDown = (e: MouseEvent) => {
+
+/** 开始鼠标拖拽 */
+function handleMouseDown(e: MouseEvent): void {
   e.preventDefault();
   isDragging.value = true;
   dragStart.x = e.clientX;
   dragStart.y = e.clientY;
   dragStart.imgX = imagePosition.value.x;
   dragStart.imgY = imagePosition.value.y;
-};
+}
 
-const handleMouseMove = (e: MouseEvent) => {
+/** 鼠标拖拽平移图片 */
+function handleMouseMove(e: MouseEvent): void {
   if (!isDragging.value) return;
   const dx = (e.clientX - dragStart.x) / imageScale.value;
   const dy = (e.clientY - dragStart.y) / imageScale.value;
   imagePosition.value = { x: dragStart.imgX + dx, y: dragStart.imgY + dy };
-};
+}
 
-/** 触摸交互逻辑 (多指缩放与单指拖拽) */
 let initialTouchDist = 0;
 let initialTouchScale = 1;
 let lastTouchPos = { x: 0, y: 0 };
 
-const handleTouchStart = (e: TouchEvent) => {
+/** 开始触摸手势 */
+function handleTouchStart(e: TouchEvent): void {
   if (e.touches.length === 2) {
     isZooming.value = true;
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
-    initialTouchDist = Math.sqrt(dx * dx + dy * dy);
+    initialTouchDist = Math.hypot(dx, dy);
     initialTouchScale = imageScale.value;
   } else if (e.touches.length === 1) {
     lastTouchPos = { x: e.touches[0].clientX, y: e.touches[0].clientY };
   }
-};
+}
 
-const handleTouchMove = (e: TouchEvent) => {
+/** 双指缩放或单指拖拽 */
+function handleTouchMove(e: TouchEvent): void {
   if (isZooming.value && e.touches.length === 2) {
     e.preventDefault();
     const dx = e.touches[0].clientX - e.touches[1].clientX;
     const dy = e.touches[0].clientY - e.touches[1].clientY;
-    const dist = Math.sqrt(dx * dx + dy * dy);
+    const dist = Math.hypot(dx, dy);
     imageScale.value = Math.min(
       Math.max((dist / initialTouchDist) * initialTouchScale, ZOOM_CONFIG.MIN),
       ZOOM_CONFIG.MAX_TOUCH,
@@ -225,9 +236,8 @@ const handleTouchMove = (e: TouchEvent) => {
       lastTouchPos = { x: touch.clientX, y: touch.clientY };
     }
   }
-};
+}
 
-/** 监听图片切换 */
 watch(activeIndex, resetZoom);
 
 onMounted(show);
@@ -236,56 +246,83 @@ defineExpose({ show, hide });
 </script>
 
 <template>
-  <div
-    v-if="isVisible"
-    class="ImageViewer"
-    :class="{ animating: isAnimating }"
-    role="dialog"
-    aria-modal="true"
-    tabindex="-1"
-  >
-    <MaterialButton
-      pattern="icon-button"
-      size="l"
-      class="close"
-      color="text"
-      aria-label="关闭"
-      @click="hide"
-      >close</MaterialButton
-    >
-
+  <Teleport to="body">
     <div
-      class="content"
-      @click.self="hide"
-      @wheel="handleWheel"
-      @touchstart="handleTouchStart"
-      @touchmove="handleTouchMove"
-      @touchend="isZooming = isDragging = false"
+      v-if="isVisible"
+      ref="viewerEl"
+      class="ImageViewer"
+      :class="{ animating: isAnimating }"
+      role="dialog"
+      aria-modal="true"
+      aria-label="图片预览"
+      tabindex="-1"
     >
-      <img
-        :src="currentImage"
-        :alt="`Image ${activeIndex + 1}`"
-        class="content-image"
-        :class="{ transitioning: imageTransition, notransition: isDragging || isZooming }"
-        @dblclick="resetZoom"
-        @mousedown="handleMouseDown"
-        @mousemove="handleMouseMove"
-        @mouseup="isDragging = false"
-        @mouseleave="isDragging = false"
-        :style="{
-          transform: isAnimating
-            ? `scale(${imageScale}) translate(${imagePosition.x}px, ${imagePosition.y}px)`
-            : `scale(${initialTransform.scale}) translate(${initialTransform.translateX}px, ${initialTransform.translateY}px)`,
-          opacity: isAnimating ? 1 : 0,
-          cursor: imageScale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in',
-          maxWidth: `${winWidth * 0.85}px`,
-          maxHeight: `${winHeight * 0.75}px`,
-        }"
-      />
+      <div class="viewer-bar">
+        <m3e-toolbar shape="rounded" elevated>
+          <m3e-icon-button
+            v-if="images.length > 1"
+            :disabled="!hasPrevious"
+            aria-label="上一张"
+            @click="prevImage"
+          >
+            <m3e-icon name="chevron_left"></m3e-icon>
+          </m3e-icon-button>
+          <span v-if="images.length > 1" class="counter">
+            {{ activeIndex + 1 }} / {{ images.length }}
+          </span>
+          <m3e-icon-button
+            v-if="images.length > 1"
+            :disabled="!hasNext"
+            aria-label="下一张"
+            @click="nextImage"
+          >
+            <m3e-icon name="chevron_right"></m3e-icon>
+          </m3e-icon-button>
+          <m3e-icon-button aria-label="缩小" @click="zoomOut">
+            <m3e-icon name="remove"></m3e-icon>
+          </m3e-icon-button>
+          <m3e-icon-button aria-label="放大" @click="zoomIn">
+            <m3e-icon name="add"></m3e-icon>
+          </m3e-icon-button>
+          <m3e-icon-button ref="closeBtnEl" variant="filled" aria-label="关闭预览" @click="hide">
+            <m3e-icon name="close"></m3e-icon>
+          </m3e-icon-button>
+        </m3e-toolbar>
+      </div>
+
+      <div
+        class="content"
+        @click.self="hide"
+        @wheel="handleWheel"
+        @touchstart="handleTouchStart"
+        @touchmove="handleTouchMove"
+        @touchend="isZooming = isDragging = false"
+      >
+        <img
+          :src="currentImage"
+          :alt="`预览图片 ${activeIndex + 1}`"
+          class="content-image"
+          :class="{ notransition: isDragging || isZooming }"
+          @dblclick="resetZoom"
+          @mousedown="handleMouseDown"
+          @mousemove="handleMouseMove"
+          @mouseup="isDragging = false"
+          @mouseleave="isDragging = false"
+          :style="{
+            transform: isAnimating
+              ? `scale(${imageScale}) translate(${imagePosition.x}px, ${imagePosition.y}px)`
+              : `scale(${initialTransform.scale}) translate(${initialTransform.translateX}px, ${initialTransform.translateY}px)`,
+            opacity: isAnimating ? 1 : 0,
+            cursor: imageScale > 1 ? (isDragging ? 'grabbing' : 'grab') : 'zoom-in',
+            maxWidth: `${winWidth * 0.85}px`,
+            maxHeight: `${winHeight * 0.75}px`,
+          }"
+        />
+      </div>
     </div>
-  </div>
+  </Teleport>
 </template>
 
-<style lang="scss" scoped>
+<style lang="scss">
 @use "../styles/components/ImageViewer";
 </style>

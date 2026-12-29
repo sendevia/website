@@ -1,6 +1,5 @@
 @use "../Mixin";
 
-/** 进度条填充动画 */
 @keyframes progress-fill {
   from {
     width: 0%;
@@ -14,20 +13,22 @@
 .header-enter-active,
 .header-leave-active {
   transition:
-    opacity var(--md-sys-motion-spring-fast-effect-duration) var(--md-sys-motion-spring-fast-effect),
-    transform var(--md-sys-motion-spring-fast-spatial-duration)
-      var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-duration-short1);
+    opacity var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-duration-short1);
 
   .carousel-container .single {
-    h1 {
-      transition: var(--md-sys-motion-spring-slow-effect-duration)
-        var(--md-sys-motion-spring-slow-effect);
+    h1,
+    .overlay {
+      transition:
+        opacity var(--md-sys-motion-spring-slow-effects),
+        transform var(--md-sys-motion-spring-slow-spatial);
     }
 
     img {
       &:nth-of-type(2) {
-        transition: var(--md-sys-motion-spring-slow-effect-duration)
-          var(--md-sys-motion-spring-default-effect);
+        transition:
+          opacity var(--md-sys-motion-spring-slow-effects),
+          transform var(--md-sys-motion-spring-default-effects);
       }
     }
   }
@@ -39,7 +40,8 @@
   transform: scale(0.985);
 
   .carousel-container .single {
-    h1 {
+    h1,
+    .overlay {
       opacity: 0;
       transform: translateX(-5%);
     }
@@ -76,7 +78,8 @@
       height: 100%;
       overflow: hidden;
 
-      h1 {
+      h1,
+      .overlay {
         @keyframes title-gradient {
           0% {
             background-size: 100%;
@@ -111,20 +114,19 @@
         z-index: 2;
         margin-inline-start: 48px;
         color: transparent;
-        font-size: 72rem;
-        line-height: 78rem;
+        font-size: 4.5rem;
+        line-height: 4.875rem;
         background-size: 100%;
         background-position: 0% 0%;
         background-repeat: no-repeat;
         background-clip: text;
-        animation: title-gradient 15s var(--md-sys-motion-spring-slow-effect) infinite
-          alternate-reverse;
+        animation: title-gradient 15s ease-in-out infinite alternate-reverse;
         font-variation-settings: "wght" 900;
         text-autospace: normal;
 
         &.overlay {
           z-index: 3;
-          color: var(--md-ref-palette-primary20);
+          color: var(--md-sys-color-on-primary-container);
           background: none;
           opacity: 0.9;
           animation: none;
@@ -133,16 +135,16 @@
 
         @media screen and (width <= 1200px) {
           margin-inline: 36px;
-          font-size: 72rem;
-          line-height: 78rem;
+          font-size: 4.5rem;
+          line-height: 4.875rem;
           font-variation-settings: "wght" 800;
         }
 
         @media screen and (width <= 840px) {
           grid-column: 1 / 3;
           margin-inline: 24px;
-          font-size: 48rem;
-          line-height: 54rem;
+          font-size: 3rem;
+          line-height: 3.375rem;
           font-variation-settings: "wght" 900;
         }
       }
@@ -193,20 +195,18 @@
 
     .stage {
       position: absolute;
-      top: 0;
-      left: 0;
       z-index: 1;
+      inset: 0;
       width: 100%;
       height: 100%;
 
       .item {
         position: absolute;
-        top: 0;
-        left: 0;
+        inset: 0;
         width: 100%;
         height: 100%;
         overflow: hidden;
-        transition: clip-path var(--carousel-duration) var(--md-sys-motion-spring-slow-effect);
+        transition: clip-path var(--carousel-duration, 600ms) var(--md-sys-motion-easing-emphasized);
 
         img {
           width: 100%;
@@ -238,73 +238,83 @@
 
     .controls {
       display: flex;
-      flex-flow: row nowrap;
+      align-items: center;
+      justify-content: space-between;
       position: absolute;
-      top: 0;
-      left: 0;
       z-index: 3;
-      width: 100%;
-      height: 100%;
+      inset: 0;
+      padding-inline: 16px;
+      pointer-events: none;
 
-      button {
-        border: none;
-        outline: none;
-        padding: 0;
-        width: 50%;
-        height: 100%;
-        background: none;
-        cursor: pointer;
+      .nav-btn {
+        opacity: 0;
+        pointer-events: auto;
+        transition: opacity var(--md-sys-motion-spring-fast-effects);
       }
+    }
+
+    &:hover .controls .nav-btn,
+    &:focus-within .controls .nav-btn {
+      opacity: 0.92;
     }
 
     .indicators {
       display: flex;
-      gap: 6px;
+      gap: 4px;
       position: absolute;
-      bottom: 24px;
+      bottom: 16px;
       left: 50%;
       z-index: 4;
       transform: translateX(-50%);
 
       .dot {
+        display: grid;
+        place-items: center;
         position: relative;
         border: none;
         border-radius: var(--md-sys-shape-corner-full);
-        padding: 0;
-        width: 8px;
-        height: 8px;
-        background-color: var(--md-sys-color-secondary-container);
-        overflow: hidden;
+        padding: 8px 4px;
+        min-width: 24px;
+        min-height: 24px;
+        background-color: transparent;
         cursor: pointer;
-        transition: width var(--md-sys-motion-spring-fast-spatial-duration)
-          var(--md-sys-motion-spring-fast-spatial);
 
-        &:hover {
+        &::before {
+          display: block;
+          border-radius: var(--md-sys-shape-corner-full);
+          width: 8px;
+          height: 8px;
+          background-color: var(--md-sys-color-secondary-container);
+          transition: width var(--md-sys-motion-spring-fast-spatial);
+          content: "";
+        }
+
+        &:hover::before {
           width: 16px;
         }
 
         &.active {
-          width: 16px;
-          background-color: color-mix(
-            in srgb,
-            var(--md-sys-color-secondary-container),
-            transparent 50%
-          );
+          &::before {
+            width: 20px;
+            background-color: color-mix(
+              in srgb,
+              var(--md-sys-color-secondary-container),
+              transparent 50%
+            );
+          }
 
           &::after {
             position: absolute;
-            top: 0;
-            left: 0;
+            top: 50%;
+            left: 4px;
             border-radius: var(--md-sys-shape-corner-full);
-            height: 100%;
-            min-width: 8px;
+            width: 0;
+            height: 8px;
+            max-width: calc(100% - 8px);
             background-color: var(--md-sys-color-secondary-container);
             animation: progress-fill var(--progress-duration) both;
+            transform: translateY(-50%);
             content: "";
-          }
-
-          &:hover {
-            width: 24px;
           }
         }
       }
@@ -330,7 +340,6 @@
     grid-column: span 4;
   }
 
-  /** hover 时暂停进度条动画 */
   &.is-hovering .indicators .dot.active::after {
     animation-play-state: paused;
   }

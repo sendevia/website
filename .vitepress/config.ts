@@ -50,15 +50,34 @@ export default defineConfig<ThemeConfig>({
     codeTransformers: [
       {
         pre(node) {
-          node.properties.tabindex = "-1";
+          node.properties.tabindex = "0";
+          node.properties.role = "region";
+          node.properties["aria-label"] = "代码块";
         },
       },
     ],
     math: true,
   },
   head: [
+    ["meta", { name: "color-scheme", content: "light dark" }],
+    [
+      "script",
+      {},
+      `(()=>{try{var m=document.cookie.match(/(?:^|; )theme_preference=([^;]*)/);var p=m?decodeURIComponent(m[1]):"auto";var d=p==="dark"||(p!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.add(d?"dark":"light");r.style.colorScheme=d?"dark":"light";}catch(_){}})();`,
+    ],
+    ["noscript", {}, `<style>.SplashScreen{display:none!important;}</style>`],
+    [
+      "link",
+      {
+        rel: "preload",
+        href: "/assets/fonts/MaterialSymbolsOutlined.woff2",
+        as: "font",
+        type: "font/woff2",
+        crossorigin: "anonymous",
+      },
+    ],
     ["link", { rel: "preconnect", href: "https://fonts.googleapis.com" }],
-    ["link", { rel: "preconnect", href: "https://fonts.gstatic.com" }],
+    ["link", { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" }],
     [
       "link",
       {
@@ -99,11 +118,6 @@ export default defineConfig<ThemeConfig>({
         link: "/posts/AincradMix",
       },
       {
-        text: "组件",
-        icon: "code_blocks",
-        link: "/posts/components/",
-      },
-      {
         text: "作品集",
         icon: "auto_awesome_mosaic",
         link: "https://ug.link/sendevia/photo/share/?id=4&pagetype=share&uuid=b6f1b05f-5027-451b-b21f-81cae88125e9",
@@ -115,6 +129,13 @@ export default defineConfig<ThemeConfig>({
       },
     ],
   } satisfies ThemeConfig,
+  vue: {
+    template: {
+      compilerOptions: {
+        isCustomElement: (tag) => tag.startsWith("m3e-"),
+      },
+    },
+  },
   vite: {
     build: {
       minify: true,

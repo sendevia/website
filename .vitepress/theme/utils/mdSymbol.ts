@@ -40,10 +40,10 @@ export function symbol(md: MarkdownIt): void {
 
       let styleAttr = "";
       if (size) {
-        styleAttr = ` style="--size: ${size}"`;
+        styleAttr = ` style="--m3e-icon-size: ${size}"`;
       }
 
-      token.content = `<span class="inline-symbol"${styleAttr}><span>${iconName}</span></span>`;
+      token.content = `<m3e-icon class="inline-symbol" name="${iconName}"${styleAttr}></m3e-icon>`;
     }
 
     state.pos = pos + 1;

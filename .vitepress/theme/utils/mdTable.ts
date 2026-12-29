@@ -45,7 +45,8 @@ export const table = (mdit: MarkdownIt) => {
     const lines = content.split("\n").filter((l) => l.trim() !== "");
     if (lines.length === 0) return "";
 
-    let html = "<table>\n";
+    let html =
+      '<div class="table-wrapper" role="region" aria-label="数据表格" tabindex="0">\n<table>\n';
 
     // 检查第二行是否是分隔行
     const hasSeparator = lines.length > 1 && /^[|:\-\s]+$/.test(lines[1]) && lines[1].includes("-");
@@ -101,7 +102,7 @@ export const table = (mdit: MarkdownIt) => {
           const attrStr = Object.entries(attrs)
             .map(([k, v]) => ` ${k}="${v}"`)
             .join("");
-          html += `<th${attrStr}>${mdit.renderInline(cleanedContent)}</th>\n`;
+          html += `<th scope="col"${attrStr}>${mdit.renderInline(cleanedContent)}</th>\n`;
         });
         html += "</tr>\n";
       });
@@ -125,7 +126,7 @@ export const table = (mdit: MarkdownIt) => {
       html += "</tbody>\n";
     }
 
-    html += "</table>";
+    html += "</table>\n</div>";
     return html;
   };
 };
