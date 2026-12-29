@@ -109,7 +109,7 @@ function handleNavClick(event: MouseEvent, url: string): void {
       :href="prev.url"
       @click="handleNavClick($event, prev.url)"
     >
-      <div slot="content" class="card-inner">
+      <div class="card-inner">
         <span class="label">
           <m3e-icon name="arrow_back"></m3e-icon>
           上一篇
@@ -126,7 +126,7 @@ function handleNavClick(event: MouseEvent, url: string): void {
       :href="next.url"
       @click="handleNavClick($event, next.url)"
     >
-      <div slot="content" class="card-inner">
+      <div class="card-inner">
         <span class="label">
           下一篇
           <m3e-icon name="arrow_forward"></m3e-icon>

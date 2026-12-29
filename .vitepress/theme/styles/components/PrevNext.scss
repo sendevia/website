@@ -2,20 +2,22 @@
 
 .PrevNext {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-block: 16px 24px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-block: 32px 16px;
 
   .nav-card {
-    --m3e-card-container-shape: var(--md-sys-shape-corner-extra-large);
+    --m3e-card-shape: var(--md-sys-shape-corner-extra-large);
+    --m3e-card-padding: 0;
 
     width: 100%;
 
     .card-inner {
       display: flex;
       flex-direction: column;
-      gap: 8px;
-      padding: 18px 24px;
+      gap: 6px;
+      padding: 16px 20px;
+      width: 100%;
     }
 
     .label {
@@ -35,6 +37,8 @@
       @include Mixin.typescale-style("title-large");
 
       color: var(--md-sys-color-on-surface);
+      text-wrap: balance;
+      overflow-wrap: break-word;
       font-variation-settings: "wght" 600;
     }
 
@@ -58,7 +62,7 @@
   }
 
   @media screen and (width <= 600px) {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
 
     .nav-card {
       &.prev,

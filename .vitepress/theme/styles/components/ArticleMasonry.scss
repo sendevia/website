@@ -98,16 +98,19 @@
   }
 
   .article-card {
-    --m3e-card-container-shape: var(--md-sys-shape-corner-large);
+    --m3e-card-shape: var(--md-sys-shape-corner-large);
+    --m3e-card-padding: 0;
 
     width: 100%;
-    overflow: hidden;
     animation: card-entrance var(--md-sys-motion-spring-default-spatial) backwards;
     animation-delay: calc(var(--delay, 0) * 40ms);
 
     .card-media {
       position: relative;
-      width: 100%;
+      margin: 1px 1px 0;
+      border-start-start-radius: calc(var(--md-sys-shape-corner-large) - 1px);
+      border-start-end-radius: calc(var(--md-sys-shape-corner-large) - 1px);
+      width: calc(100% - 2px);
       overflow: hidden;
     }
 

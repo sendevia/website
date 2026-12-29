@@ -134,7 +134,7 @@ onMounted(() => {
       <m3e-fab
         class="search-fab"
         variant="primary-container"
-        size="medium"
+        size="small"
         :extended="isNavExpanded"
         :aria-label="searchStore.isSearchActive ? '关闭搜索' : '搜索'"
         @click="toggleSearch"
