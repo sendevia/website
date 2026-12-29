@@ -41,9 +41,9 @@ const articleContentRef = ref<HTMLElement | null>(null);
 /**
  * 打开图片查看器并记录点击图片的起始位置
  * @param index - 点击图片在文章内的索引
- * @param event - 点击事件
+ * @param target - 触发预览的图片元素
  */
-function openImageViewer(index: number, event: MouseEvent): void {
+function openImageViewer(index: number, target: HTMLElement): void {
   const container = articleContentRef.value;
   if (!container) return;
 
@@ -54,7 +54,6 @@ function openImageViewer(index: number, event: MouseEvent): void {
   articleImages.value = images;
   currentImageIndex.value = index;
 
-  const target = event.target as HTMLElement;
   const rect = target.getBoundingClientRect();
   imageOriginPosition.value = {
     x: rect.left + rect.width / 2,
@@ -73,7 +72,9 @@ function enhanceDomStyles(): void {
     const el = li as HTMLElement;
     el.style.setProperty("--random-rotation", `${((index * 137) % 360) - 180}deg`);
     const lineHeight = parseFloat(window.getComputedStyle(el).lineHeight);
-    el.style.setProperty("--bullet-top", `${lineHeight / 2 - 8}px`);
+    if (!Number.isNaN(lineHeight)) {
+      el.style.setProperty("--bullet-top", `${lineHeight / 2 - 8}px`);
+    }
   });
 
   articleContentRef.value.querySelectorAll("ol").forEach((ol) => {
@@ -85,10 +86,21 @@ function enhanceDomStyles(): void {
   });
 }
 
-/** 为正文内图片绑定预览点击事件 */
+/** 为正文内图片绑定点击与键盘预览交互 */
 function bindImageEvents(): void {
   articleContentRef.value?.querySelectorAll("img").forEach((img, index) => {
-    (img as HTMLElement).onclick = (e) => openImageViewer(index, e);
+    const el = img as HTMLImageElement;
+    el.tabIndex = 0;
+    el.setAttribute("role", "button");
+    const label = el.alt ? `放大查看图片：${el.alt}` : `放大查看第 ${index + 1} 张图片`;
+    el.setAttribute("aria-label", label);
+    el.onclick = () => openImageViewer(index, el);
+    el.onkeydown = (event: KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openImageViewer(index, el);
+      }
+    };
   });
 }
 
@@ -132,8 +144,10 @@ if (isClient()) {
 
 <template>
   <Header />
-  <main id="article-content" ref="articleContentRef">
-    <Content />
+  <main id="article-content" ref="articleContentRef" tabindex="-1">
+    <article class="article-body">
+      <Content />
+    </article>
     <div class="post-info">
       <span v-if="formattedPublishDate" class="meta-item">
         <m3e-icon name="calendar_today"></m3e-icon>
@@ -157,7 +171,7 @@ if (isClient()) {
     </div>
     <PrevNext />
   </main>
-  <aside id="article-aside">
+  <aside id="article-aside" aria-label="文章目录侧边栏">
     <PageIndicator />
   </aside>
   <ImageViewer

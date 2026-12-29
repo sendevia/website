@@ -18,7 +18,7 @@ export function sectionWrapper(mdit: MarkdownIt): void {
         if (inSection) {
           newTokens.push({
             type: "section_wrapper_close",
-            tag: "div",
+            tag: "section",
             nesting: -1,
             level: 0,
           });
@@ -27,7 +27,7 @@ export function sectionWrapper(mdit: MarkdownIt): void {
         // 打开新的 section
         newTokens.push({
           type: "section_wrapper_open",
-          tag: "div",
+          tag: "section",
           nesting: 1,
           attrs: [["class", "headline-block"]],
           level: 0,
@@ -47,7 +47,7 @@ export function sectionWrapper(mdit: MarkdownIt): void {
     if (inSection) {
       newTokens.push({
         type: "section_wrapper_close",
-        tag: "div",
+        tag: "section",
         nesting: -1,
         level: 0,
       });

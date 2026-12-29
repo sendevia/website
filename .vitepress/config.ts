@@ -50,7 +50,9 @@ export default defineConfig<ThemeConfig>({
     codeTransformers: [
       {
         pre(node) {
-          node.properties.tabindex = "-1";
+          node.properties.tabindex = "0";
+          node.properties.role = "region";
+          node.properties["aria-label"] = "代码块";
         },
       },
     ],
