@@ -1,8 +1,12 @@
 <script setup lang="ts">
+import { computed } from "vue";
 import { useData } from "vitepress";
+import type { ThemeConfig } from "../types";
 
-const { theme } = useData();
-const siteVersion = theme.value.siteVersion;
+/** 站点自定义主题配置 */
+const { theme } = useData<ThemeConfig>();
+/** 响应式站点版本号 */
+const siteVersion = computed(() => theme.value.siteVersion);
 </script>
 
 <template>

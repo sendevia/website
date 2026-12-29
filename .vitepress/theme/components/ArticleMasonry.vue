@@ -1,16 +1,14 @@
 <script setup lang="ts">
-import { computed, ref, watch } from "vue";
-import { useBreakpoints, useSorted } from "@vueuse/core";
+import { computed, ref, useTemplateRef, watch } from "vue";
+import { useSorted } from "@vueuse/core";
 import { useData, useRouter } from "vitepress";
-import { usePostStore, type PostData } from "../stores/posts";
+import { useContentScroll } from "../composables/useContentScroll";
+import { useViewport } from "../composables/useViewport";
+import { usePostsStore } from "../stores/posts";
+import type { M3eDialogHandle, M3ePaginatorPageDetail, PostData, ThemeConfig } from "../types";
+import { navigateSpa } from "../utils/navigation";
 
-/** 分页器事件明细类型 */
-interface PaginatorPageDetail {
-  pageIndex: number;
-  pageSize: number | "all";
-  length: number;
-}
-
+/** 文章瀑布流组件属性 */
 interface Props {
   /** 预设分类筛选 */
   presetCategory?: string;
@@ -20,23 +18,27 @@ interface Props {
   showPagination?: boolean;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  presetCategory: "",
-  showToolbar: true,
-  showPagination: true,
-});
+/** 解构后的响应式属性 */
+const { presetCategory = "", showToolbar = true, showPagination = true } = defineProps<Props>();
 
-const postsStore = usePostStore();
-const { theme } = useData();
+/** 文章仓库实例 */
+const postsStore = usePostsStore();
+/** 站点主题配置 */
+const { theme } = useData<ThemeConfig>();
+/** VitePress 路由实例 */
 const router = useRouter();
+/** 响应式瀑布流列数 */
+const { masonryColumns } = useViewport();
+/** 主内容滚动控制 */
+const { scrollToTop } = useContentScroll();
 
 /** 可选每页数量 */
 const PAGE_SIZE_OPTIONS = [20, 40, 60, 100] as const;
 
 /** 设置弹窗引用 */
-const settingsDialogEl = ref<(HTMLElement & { show: () => void; hide: () => void }) | null>(null);
+const settingsDialogEl = useTemplateRef<M3eDialogHandle>("settingsDialogEl");
 /** 选中的分类（空字符串表示全部） */
-const selectedCategory = ref(props.presetCategory);
+const selectedCategory = ref(presetCategory);
 /** 选中的标签（多选） */
 const selectedTags = ref<string[]>([]);
 /** 排序字段 */
@@ -60,25 +62,9 @@ watch(
   { deep: true },
 );
 
-/** 响应式瀑布流列数断点 */
-const breakpoints = useBreakpoints({
-  mobile: 600,
-  tablet: 840,
-  desktop: 1200,
-  large: 1600,
-});
-
-/** 当前屏幕宽度对应的瀑布流列数 */
-const columnCount = computed(() => {
-  if (breakpoints.greaterOrEqual("large").value) return 4;
-  if (breakpoints.greaterOrEqual("tablet").value) return 3;
-  if (breakpoints.greaterOrEqual("mobile").value) return 2;
-  return 1;
-});
-
 /** 经过分类与标签筛选后的文章列表 */
-const filteredRawList = computed(() => {
-  let posts = [...(postsStore.posts || [])];
+const filteredRawList = computed<PostData[]>(() => {
+  let posts = [...postsStore.posts];
   if (selectedCategory.value) {
     posts = posts.filter((post) => post.categories.includes(selectedCategory.value));
   }
@@ -103,7 +89,7 @@ const currentCategoryTags = computed(() => {
 });
 
 /** 是否已通过外部属性锁定分类 */
-const hasPresetCategory = computed(() => props.presetCategory !== "");
+const hasPresetCategory = computed(() => presetCategory !== "");
 
 /** 当前启用的筛选条件总数 */
 const activeFilterCount = computed(() => {
@@ -123,14 +109,14 @@ const sortedArticlesList = useSorted(filteredRawList, (a, b) => {
 
 /** 当前页展示的文章切片 */
 const displayArticles = computed(() => {
-  if (!props.showPagination) return sortedArticlesList.value;
+  if (!showPagination) return sortedArticlesList.value;
   const start = (currentPage.value - 1) * pageSize.value;
   return sortedArticlesList.value.slice(start, start + pageSize.value);
 });
 
 /** 按列分配后的瀑布流文章分组 */
 const masonryGroups = computed(() => {
-  const count = columnCount.value;
+  const count = masonryColumns.value;
   const groups: PostData[][] = Array.from({ length: count }, () => []);
   displayArticles.value.forEach((item, index) => {
     groups[index % count].push(item);
@@ -142,14 +128,16 @@ const masonryGroups = computed(() => {
  * 计算卡片的视觉序号（用于交错入场动画延迟）
  * @param colIndex - 列索引
  * @param rowIndex - 行索引
+ * @returns 视觉序号
  */
 function getLogicIndex(colIndex: number, rowIndex: number): number {
-  return rowIndex * columnCount.value + colIndex;
+  return rowIndex * masonryColumns.value + colIndex;
 }
 
 /**
  * 获取文章封面图数组，缺省回退站点默认印象图
  * @param item - 文章数据
+ * @returns 封面图 URL 数组
  */
 function getArticleImage(item: PostData): string[] {
   if (item.impression?.length) return item.impression;
@@ -159,6 +147,7 @@ function getArticleImage(item: PostData): string[] {
 /**
  * 判断文章是否包含可下载外部资源
  * @param item - 文章数据
+ * @returns 存在下载类型外链时返回 `true`
  */
 function hasDownloadableContent(item: PostData): boolean {
   return (
@@ -208,44 +197,24 @@ function clearAllFilters(): void {
 }
 
 /**
- * 响应 `m3e-paginator` 的分页事件
+ * 响应 `m3e-paginator` 的分页事件并平滑滚回顶部
  * @param event - 自定义分页事件
  */
 function handlePageChange(event: Event): void {
-  const detail = (event as CustomEvent<PaginatorPageDetail>).detail;
+  const detail = (event as CustomEvent<M3ePaginatorPageDetail>).detail;
   if (!detail) return;
   if (typeof detail.pageSize === "number") {
     pageSize.value = detail.pageSize;
   }
   currentPage.value = detail.pageIndex + 1;
-  if (typeof window !== "undefined") {
-    const container = document.querySelector<HTMLElement>(".content-flow");
-    if (container) {
-      container.scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
-}
-
-/**
- * 处理卡片点击，站内链接走 VitePress SPA 路由
- * @param event - 点击事件
- * @param url - 目标文章地址
- */
-function handleCardClick(event: MouseEvent, url: string): void {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-    return;
-  }
-  event.preventDefault();
-  void router.go(url);
+  scrollToTop("smooth");
 }
 </script>
 
 <template>
   <section class="ArticleMasonry" aria-label="文章列表">
     <ClientOnly>
-      <div v-if="props.showToolbar" class="toolbar">
+      <div v-if="showToolbar" class="toolbar">
         <m3e-button variant="tonal" size="small" @click="openSettings">
           <m3e-icon slot="icon" name="page_info"></m3e-icon>
           列表设置{{ activeFilterCount > 0 ? ` (${activeFilterCount})` : "" }}
@@ -393,7 +362,7 @@ function handleCardClick(event: MouseEvent, url: string): void {
             :href="item.url"
             class="article-card"
             :style="{ '--delay': getLogicIndex(colIndex, rowIndex) }"
-            @click="handleCardClick($event, item.url)"
+            @click="navigateSpa($event, item.url, router)"
           >
             <div class="card-media">
               <div class="tips-container">
@@ -427,10 +396,7 @@ function handleCardClick(event: MouseEvent, url: string): void {
         </div>
       </div>
 
-      <div
-        v-if="props.showPagination && sortedArticlesList.length > pageSize"
-        class="page-navigator"
-      >
+      <div v-if="showPagination && sortedArticlesList.length > pageSize" class="page-navigator">
         <m3e-paginator
           :length="sortedArticlesList.length"
           :page-index="currentPage - 1"

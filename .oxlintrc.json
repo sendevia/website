@@ -24,8 +24,7 @@
     "typescript/no-wrapper-object-types": "error",
     "typescript/prefer-as-const": "error",
     "typescript/prefer-namespace-keyword": "error",
-    "typescript/triple-slash-reference": "error",
-    "vue/no-side-effects-in-computed-properties": "off"
+    "typescript/triple-slash-reference": "error"
   },
   "ignorePatterns": [
     ".agents/**",

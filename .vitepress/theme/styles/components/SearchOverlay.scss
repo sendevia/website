@@ -1,47 +1,67 @@
 @use "../Mixin";
 
-.search-overlay-enter-active,
-.search-overlay-leave-active {
-  @media (prefers-reduced-motion: no-preference) {
-    transition: opacity var(--md-sys-motion-spring-default-effects);
-
-    .inner {
-      transition: transform var(--md-sys-motion-spring-fast-spatial);
-    }
-  }
-}
-
-.search-overlay-enter-from,
-.search-overlay-leave-to {
+dialog.SearchOverlay {
+  margin: 64px auto auto;
+  border: 0;
+  border-radius: var(--md-sys-shape-corner-extra-large);
+  padding: 0;
+  width: min(calc(100% - 48px), 640px);
+  max-width: none;
+  max-height: calc(100dvh - 128px);
+  color: inherit;
+  background-color: var(--md-sys-color-surface-container-high);
   opacity: 0;
+  overflow: hidden;
 
-  .inner {
-    transform: scale(0.95) translateY(-24px);
+  &::backdrop {
+    background-color: transparent;
   }
-}
 
-.SearchOverlay {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  position: fixed;
-  z-index: 1000;
-  inset: 0;
-  background-color: color-mix(in srgb, var(--md-sys-color-scrim), transparent 32%);
-
-  .inner {
+  &[open] {
     display: flex;
     flex-direction: column;
-    margin-block: 64px;
-    margin-inline: 24px;
-    border-radius: var(--md-sys-shape-corner-extra-large);
-    width: min(100%, 640px);
-    max-height: calc(100vh - 128px);
-    background-color: var(--md-sys-color-surface-container-high);
-    overflow: hidden;
+    opacity: 1;
+
+    &::backdrop {
+      background-color: color-mix(in srgb, var(--md-sys-color-scrim), transparent 32%);
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    transition:
+      opacity var(--md-sys-motion-spring-default-effects),
+      transform var(--md-sys-motion-spring-fast-spatial),
+      overlay var(--md-sys-motion-spring-fast-spatial),
+      display var(--md-sys-motion-spring-fast-spatial);
+    transition-behavior: allow-discrete;
+    transform: scale(0.95) translateY(-24px);
+
+    &::backdrop {
+      transition:
+        background-color var(--md-sys-motion-spring-default-effects),
+        overlay var(--md-sys-motion-spring-default-effects),
+        display var(--md-sys-motion-spring-default-effects);
+      transition-behavior: allow-discrete;
+    }
+
+    &[open] {
+      transform: scale(1) translateY(0);
+
+      @starting-style {
+        opacity: 0;
+        transform: scale(0.95) translateY(-24px);
+      }
+
+      &::backdrop {
+        @starting-style {
+          background-color: transparent;
+        }
+      }
+    }
   }
 
   .topbar {
+    flex-shrink: 0;
     padding: 8px;
 
     .search-bar {
@@ -68,6 +88,7 @@
     gap: 4px;
     padding: 8px;
     overflow: auto;
+    overscroll-behavior: contain;
 
     .result-items {
       display: flex;
@@ -195,12 +216,10 @@
   }
 
   @media screen and (width <= 840px) {
-    .inner {
-      margin: 0;
-      border-radius: 0;
-      width: 100%;
-      height: 100%;
-      max-height: 100vh;
-    }
+    margin: 0;
+    border-radius: 0;
+    width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
   }
 }

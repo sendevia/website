@@ -6,6 +6,7 @@ import {
   hexFromArgb,
   Variant,
 } from "@material/material-color-utilities";
+import { isClient } from "./env";
 
 /** 协调色基准定义 */
 const HARMONIZED_SEEDS = [
@@ -68,7 +69,7 @@ export function buildHarmonizedCss(seedHex: string): string {
  * @param seedHex - 十六进制种子色
  */
 export function injectHarmonizedPalette(seedHex: string): void {
-  if (typeof document === "undefined") return;
+  if (!isClient()) return;
 
   let styleEl = document.getElementById("via-harmonized-palette") as HTMLStyleElement | null;
   if (!styleEl) {

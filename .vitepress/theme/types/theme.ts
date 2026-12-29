@@ -19,3 +19,9 @@ export interface NavSegmentItem {
   /** 导航链接 */
   link: string;
 }
+
+/** 站点支持的主题模式 */
+export type ThemeScheme = "auto" | "light" | "dark";
+
+/** 实际生效的明暗配色模式 */
+export type ResolvedThemeScheme = "light" | "dark";

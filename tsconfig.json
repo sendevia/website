@@ -9,5 +9,5 @@
     "jsx": "preserve",
     "allowImportingTsExtensions": true
   },
-  "include": [".vitepress/**/*.ts", ".vitepress/**/*.vue", "types/**/*.d.ts", "types/types.ts"]
+  "include": [".vitepress/**/*.ts", ".vitepress/**/*.vue"]
 }

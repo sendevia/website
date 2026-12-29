@@ -1,33 +1,34 @@
-import { watch, nextTick } from "vue";
+import { nextTick, watch } from "vue";
 import { useRoute } from "vitepress";
 import { isClient } from "../utils/env";
+import { isSameRoutePath } from "../utils/navigation";
+
+/** 搜索关键词在 `sessionStorage` 中的键名 */
+const SEARCH_KEYWORD_KEY = "search:keyword";
+
+/** 搜索目标 URL 在 `sessionStorage` 中的键名 */
+const SEARCH_URL_KEY = "search:url";
 
 /**
- * 在文章页面中定位并高亮搜索关键词
- * 使用 W3C Text Fragments 标准（#:~:text=），通过 location.hash 通知浏览器处理标记与跳转
- *
- * 先由 SearchOverlay 通过 sessionStorage 传递关键词，
- * 路由跳转完成后，本组合式函数用 location.hash 设置 text fragment，
- * 浏览器原生处理匹配文本的高亮与滚动定位。
+ * 在匹配的目标文章页通过 W3C Text Fragments（`#:~:text=`）定位并高亮搜索关键词
  */
-export function useSearchHighlight() {
+export function useSearchHighlight(): void {
   const route = useRoute();
 
   watch(
     () => route.path,
     () => {
       if (!isClient()) return;
-      const keyword = sessionStorage.getItem("search:keyword");
-      const url = sessionStorage.getItem("search:url");
+      const keyword = sessionStorage.getItem(SEARCH_KEYWORD_KEY);
+      const url = sessionStorage.getItem(SEARCH_URL_KEY);
 
-      if (!keyword || !url) return;
+      if (!keyword || !url || !isSameRoutePath(url, route.path)) return;
 
-      sessionStorage.removeItem("search:keyword");
-      sessionStorage.removeItem("search:url");
+      sessionStorage.removeItem(SEARCH_KEYWORD_KEY);
+      sessionStorage.removeItem(SEARCH_URL_KEY);
 
-      // 等待 DOM 渲染完成后，通过 location.hash 触发浏览器 text fragment 处理
-      nextTick(() => {
-        location.hash = ":~:text=" + encodeURIComponent(keyword);
+      void nextTick(() => {
+        location.hash = `:~:text=${encodeURIComponent(keyword)}`;
       });
     },
     { immediate: true },

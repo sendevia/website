@@ -2,12 +2,15 @@
  * 用于在主页显示随机问候语的短语库
  */
 
+/** 主页随机问候短语项 */
 export interface Phrase {
+  /** 问候文本 */
   text: string;
+  /** 适用的时间段 */
   timeOfDay?: "morning" | "afternoon" | "evening" | "any";
 }
 
-/** 按时间段分类 */
+/** 按时间段分类的问候短语库 */
 export const phrasesByTime: Record<"morning" | "afternoon" | "evening" | "any", Phrase[]> = {
   morning: [
     { text: "早上好！新的一天开始啦", timeOfDay: "morning" },
@@ -51,7 +54,8 @@ export const phrasesByTime: Record<"morning" | "afternoon" | "evening" | "any", 
 };
 
 /**
- * 获取随机短语文本
+ * 获取当前本地小时对应的问候时间段
+ * @returns 时间段标识
  */
 function getCurrentTimeOfDay(): "morning" | "afternoon" | "evening" {
   const hour = new Date().getHours();
@@ -60,16 +64,28 @@ function getCurrentTimeOfDay(): "morning" | "afternoon" | "evening" {
   return "evening";
 }
 
+/**
+ * 获取适用于当前时间段的候选短语集合
+ * @returns 合并通用短语后的候选列表
+ */
 function getPhrasesForCurrentTime(): Phrase[] {
   const timeOfDay = getCurrentTimeOfDay();
   return [...phrasesByTime[timeOfDay], ...phrasesByTime.any];
 }
 
+/**
+ * 从当前可用短语中随机选取一条
+ * @returns 随机选中的短语对象
+ */
 function getRandomPhrase(): Phrase {
   const availablePhrases = getPhrasesForCurrentTime();
   return availablePhrases[Math.floor(Math.random() * availablePhrases.length)];
 }
 
+/**
+ * 获取一条适用于当前时间段的随机问候文本
+ * @returns 问候语文本
+ */
 export function getFormattedRandomPhrase(): string {
   return getRandomPhrase().text;
 }

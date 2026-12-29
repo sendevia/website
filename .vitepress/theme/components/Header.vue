@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, computed, watch } from "vue";
+import { computed, ref, useTemplateRef, watch, type CSSProperties } from "vue";
 import {
   useElementHover,
   useFocusWithin,
@@ -7,28 +7,19 @@ import {
   usePreferredReducedMotion,
 } from "@vueuse/core";
 import { useData } from "vitepress";
+import type { M3eCarouselChangeDetail, M3eCarouselHandle, ThemeConfig } from "../types";
 import { isClient } from "../utils/env";
-
-/** `@m3e/web/carousel` 元素实例接口 */
-interface M3eCarouselHandle extends HTMLElement {
-  selectedIndex: number;
-  moveTo(index: number): void;
-}
-
-/** `@m3e/web/carousel` 切换事件载荷 */
-interface CarouselChangeDetail {
-  index: number;
-}
 
 /** 多图轮播自动切换间隔（毫秒） */
 const AUTO_ADVANCE_INTERVAL = 5000;
 
-const { frontmatter, theme, page } = useData();
+/** VitePress 页面与站点主题数据 */
+const { frontmatter, theme, page } = useData<ThemeConfig>();
 
 /** 头部容器模板引用 */
-const headerRef = ref<HTMLElement | null>(null);
+const headerRef = useTemplateRef<HTMLElement>("headerRef");
 /** `m3e-carousel` 模板引用 */
-const carouselEl = ref<M3eCarouselHandle | null>(null);
+const carouselEl = useTemplateRef<M3eCarouselHandle>("carouselEl");
 /** 当前选中的轮播项索引 */
 const currentIndex = ref(0);
 
@@ -66,7 +57,7 @@ const gradientUrl = computed<string>(() => {
 });
 
 /** 单图模式主标题的背景渐变内联样式 */
-const titleBackgroundStyle = computed<Record<string, string>>(() =>
+const titleBackgroundStyle = computed<CSSProperties>(() =>
   gradientUrl.value ? { backgroundImage: `url(${gradientUrl.value})` } : {},
 );
 
@@ -104,7 +95,7 @@ function handleNav(dir: 1 | -1): void {
  * @param event - 轮播变更事件
  */
 function handleCarouselChange(event: Event): void {
-  const detail = (event as CustomEvent<CarouselChangeDetail>).detail;
+  const detail = (event as CustomEvent<M3eCarouselChangeDetail>).detail;
   if (typeof detail?.index === "number") {
     currentIndex.value = detail.index;
   }
@@ -146,7 +137,7 @@ watch(
 
 <template>
   <header ref="headerRef" class="Header">
-    <div v-if="hasMultiple" class="carousel-stage" :impression-color="frontmatter.color">
+    <div v-if="hasMultiple" class="carousel-stage">
       <m3e-carousel
         ref="carouselEl"
         class="hero-carousel"
@@ -195,7 +186,7 @@ watch(
       </div>
     </div>
 
-    <div v-else class="single-frame" :impression-color="frontmatter.color">
+    <div v-else class="single-frame">
       <Transition name="header-single" mode="out-in" appear>
         <div :key="singleHeaderKey" class="single">
           <span class="overlay" aria-hidden="true">{{ pageTitle }}</span>

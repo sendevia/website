@@ -169,7 +169,8 @@
       }
     }
 
-    &:hover .image-container {
+    &:hover .image-container,
+    &:focus-within .image-container {
       img:nth-child(1) {
         transform: scale(1.03);
       }
@@ -202,6 +203,7 @@
       overflow: hidden;
       -webkit-box-orient: vertical;
       -webkit-line-clamp: 3;
+      line-clamp: 3;
     }
   }
 

@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import ToolCard from "../components/Tools/ToolCard.vue";
+import Header from "../components/Header.vue";
+import ToolCard from "../components/tools/ToolCard.vue";
 </script>
 
 <template>

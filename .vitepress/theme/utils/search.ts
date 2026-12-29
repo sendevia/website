@@ -1,6 +1,8 @@
+import type { SearchSnippet } from "../types/post.ts";
+
 /**
  * 剥离 Markdown 标记，提取纯文本
- * @param md 原始 Markdown 内容
+ * @param md - 原始 Markdown 内容
  * @returns 纯文本
  */
 export function stripMarkdown(md: string): string {
@@ -20,17 +22,17 @@ export function stripMarkdown(md: string): string {
 }
 
 /**
- * 在文本中查找关键词，返回前后各 contextChars 个字符的片段
- * @param text 搜索文本
- * @param keyword 关键词
- * @param contextChars 上下文截取字符数
- * @returns 包含高亮标记的片段，未找到返回 null
+ * 在文本中查找关键词，返回前后各 `contextChars` 个字符的片段
+ * @param text - 搜索文本
+ * @param keyword - 关键词
+ * @param contextChars - 上下文截取字符数
+ * @returns 包含高亮标记的片段，未找到返回 `null`
  */
 export function extractSnippet(
   text: string,
   keyword: string,
   contextChars = 10,
-): { before: string; match: string; after: string } | null {
+): SearchSnippet | null {
   const lower = text.toLowerCase();
   const idx = lower.indexOf(keyword.toLowerCase());
   if (idx === -1) return null;

@@ -2,7 +2,9 @@
 import { useSearchStore } from "../stores/search";
 import { useThemeStore } from "../stores/theme";
 
+/** 搜索覆盖层状态仓库 */
 const searchStore = useSearchStore();
+/** 主题状态仓库 */
 const themeStore = useThemeStore();
 
 /** 激活搜索面板 */

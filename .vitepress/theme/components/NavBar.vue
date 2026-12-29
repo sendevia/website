@@ -1,17 +1,28 @@
 <script setup lang="ts">
-import { computed, onMounted, ref, watch, nextTick } from "vue";
+import { computed, onMounted, ref, useId, watch } from "vue";
 import { useData, useRouter } from "vitepress";
+import type { ThemeConfig } from "../types";
 import { isClient } from "../utils/env";
-import { useScreenWidth } from "../composables/useScreenWidth";
+import { useViewport } from "../composables/useViewport";
 import { useSearchStore } from "../stores/search";
 import { useThemeStore } from "../stores/theme";
 import { getCookie, setCookie } from "../utils/cookie";
+import { isExternalLink, navigateSpa, normalizeRoutePath } from "../utils/navigation";
 
-const { page, theme } = useData();
+/** 当前页面数据与主题配置 */
+const { page, theme } = useData<ThemeConfig>();
+/** VitePress 路由实例 */
 const router = useRouter();
-const { screenWidth, isAboveBreakpoint } = useScreenWidth();
+/** 响应式导航与移动端断点状态 */
+const { isDesktopNav, isMobileWide } = useViewport();
+/** 搜索覆盖层状态仓库 */
 const searchStore = useSearchStore();
+/** 主题状态仓库 */
 const themeStore = useThemeStore();
+/** 导航轨展开按钮唯一 ID */
+const toggleBtnId = useId();
+/** 主题切换按钮唯一 ID */
+const themeBtnId = useId();
 
 /** 导航栏展开状态 Cookie 键名 */
 const EXPANDED_COOKIE = "navbar_expanded";
@@ -23,55 +34,37 @@ const isNavExpanded = ref(false);
 function initNavState(): void {
   if (!isClient()) return;
   const saved = getCookie(EXPANDED_COOKIE);
-  isNavExpanded.value = saved === "true" && isAboveBreakpoint.value;
+  isNavExpanded.value = saved === "true" && isDesktopNav.value;
 }
 
 watch(isNavExpanded, (expanded) => {
   if (isClient()) {
     setCookie(EXPANDED_COOKIE, String(expanded));
-    nextTick(() => window.dispatchEvent(new Event("resize")));
   }
 });
 
-watch(isAboveBreakpoint, (above) => {
-  if (!above) isNavExpanded.value = false;
+watch(isDesktopNav, (desktop) => {
+  if (!desktop) isNavExpanded.value = false;
 });
 
 /** 导航项列表 */
-const navSegment = computed(() => {
-  const items = theme.value.navSegment;
-  return Array.isArray(items) && items.length > 0 ? items : [];
-});
+const navSegment = computed(() =>
+  Array.isArray(theme.value.navSegment) && theme.value.navSegment.length > 0
+    ? theme.value.navSegment
+    : [],
+);
 
 /** 移动端底栏模式（平板横向展开，手机纵向紧凑） */
-const mobileBarMode = computed(() => (screenWidth.value > 600 ? "expanded" : "compact"));
-
-/**
- * 规范化路径以进行激活态比对
- * @param path - 原始路径
- */
-function normalizePath(path: string): string {
-  return path.replace(/(\/index)?\.(md|html)$/, "").replace(/\/$/, "");
-}
+const mobileBarMode = computed(() => (isMobileWide.value ? "expanded" : "compact"));
 
 /**
  * 判断链接是否指向当前页面
  * @param link - 目标链接
+ * @returns 当前路由与站内目标一致时返回 `true`
  */
 function isActive(link: string): boolean {
-  const currentPath = normalizePath(page.value.relativePath);
-  const targetPath = normalizePath(link);
-  return (
-    currentPath === targetPath.replace(/^\//, "") || (targetPath === "" && currentPath === "index")
-  );
-}
-
-/**
- * 判断是否为外部链接
- * @param link - 目标链接
- */
-function isExternalLink(link: string): boolean {
-  return /^https?:\/\//.test(link);
+  if (isExternalLink(link)) return false;
+  return normalizeRoutePath(page.value.relativePath) === normalizeRoutePath(link);
 }
 
 /**
@@ -80,17 +73,12 @@ function isExternalLink(link: string): boolean {
  * @param link - 目标链接
  */
 function handleNavClick(event: MouseEvent, link: string): void {
-  if (isExternalLink(link)) return;
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-    return;
-  }
-  event.preventDefault();
-  void router.go(link);
+  navigateSpa(event, link, router);
 }
 
 /** 切换桌面端导航轨展开状态 */
 function toggleNav(): void {
-  if (isAboveBreakpoint.value) {
+  if (isDesktopNav.value) {
     isNavExpanded.value = !isNavExpanded.value;
   }
 }
@@ -111,14 +99,14 @@ onMounted(() => {
 </script>
 
 <template>
-  <aside v-if="isAboveBreakpoint" class="NavBar rail" aria-label="主导航">
+  <aside v-if="isDesktopNav" class="NavBar rail" aria-label="主导航">
     <m3e-nav-rail
       class="nav-rail"
       :mode="isNavExpanded ? 'expanded' : 'compact'"
       aria-label="站点导航"
     >
       <m3e-icon-button
-        id="nav-rail-toggle-btn"
+        :id="toggleBtnId"
         toggle
         :selected="isNavExpanded"
         aria-label="切换导航栏宽度"
@@ -127,7 +115,7 @@ onMounted(() => {
         <m3e-icon name="menu"></m3e-icon>
         <m3e-icon slot="selected" name="menu_open"></m3e-icon>
       </m3e-icon-button>
-      <m3e-tooltip for="nav-rail-toggle-btn" position="after">
+      <m3e-tooltip :for="toggleBtnId" position="after">
         {{ isNavExpanded ? "收起导航栏" : "展开导航栏" }}
       </m3e-tooltip>
 
@@ -160,14 +148,14 @@ onMounted(() => {
 
     <div class="rail-footer">
       <m3e-icon-button
-        id="nav-theme-btn"
+        :id="themeBtnId"
         variant="standard"
         :aria-label="themeStore.currentLabel"
         @click="toggleTheme"
       >
         <m3e-icon :name="themeStore.currentIcon"></m3e-icon>
       </m3e-icon-button>
-      <m3e-tooltip for="nav-theme-btn" position="after">
+      <m3e-tooltip :for="themeBtnId" position="after">
         {{ themeStore.currentLabel }}
       </m3e-tooltip>
     </div>

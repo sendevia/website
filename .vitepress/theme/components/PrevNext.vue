@@ -1,102 +1,22 @@
 <script setup lang="ts">
 import { computed } from "vue";
-import { useData, useRouter, type PageData } from "vitepress";
-import { usePostStore } from "../stores/posts";
+import { useData, useRouter } from "vitepress";
+import { usePostsStore } from "../stores/posts";
+import { navigateSpa } from "../utils/navigation";
 
-interface ExtendedPageData extends PageData {
-  url?: string;
-  path?: string;
-  regularPath?: string;
-  _file?: string;
-}
-
+/** 当前页面元数据 */
 const { page } = useData();
+/** VitePress 路由实例 */
 const router = useRouter();
-const postsStore = usePostStore();
+/** 文章仓库实例 */
+const postsStore = usePostsStore();
 
-/**
- * 规范化路径字符串，移除域名、`.html` 后缀与末尾斜杠
- * @param u - 原始路径或 URL
- */
-function normalize(u: string | undefined | null): string {
-  if (!u) return "";
-  try {
-    const url = String(u);
-    const withoutOrigin = url.replace(/^https?:\/\/[^/]+/, "");
-    return withoutOrigin.replace(/(?:\.html)?\/?$/, "");
-  } catch {
-    return String(u);
-  }
-}
-
-/** 当前页面的候选匹配路径集合 */
-const currentCandidates = computed(() => {
-  const p = page.value as ExtendedPageData;
-  if (!p) return [];
-
-  const cand = new Set<string>();
-  (["path", "regularPath", "url", "relativePath", "filePath", "_file"] as const).forEach((k) => {
-    const v = p[k];
-    if (v) cand.add(String(v));
-  });
-
-  if (p.frontmatter) {
-    if (p.frontmatter.permalink) cand.add(String(p.frontmatter.permalink));
-    if (p.frontmatter.slug) cand.add(String(p.frontmatter.slug));
-  }
-
-  const filePath = p.filePath || p._file || p.relativePath || "";
-  if (filePath) {
-    const match = filePath.match(/posts\/(.+?)\.mdx?$/);
-    if (match?.[1]) {
-      const name = match[1];
-      cand.add(`/posts/${encodeURIComponent(name)}`);
-      cand.add(`/posts/${encodeURIComponent(name)}.html`);
-    }
-  }
-
-  if (p.title) cand.add(String(p.title));
-  return Array.from(cand).map((c) => normalize(c));
-});
-
-/** 当前文章在列表中的索引 */
-const currentIndex = computed(() => {
-  const posts = postsStore.posts || [];
-  const candidates = currentCandidates.value;
-  const pTitle = page.value?.title;
-
-  return posts.findIndex((post) => {
-    const postNorm = normalize(post.url);
-    if (candidates.some((c) => c && postNorm === c)) return true;
-    if (pTitle && post.title && String(post.title) === String(pTitle)) return true;
-    return false;
-  });
-});
-
+/** 当前文章的上下相邻文章 */
+const adjacent = computed(() => postsStore.getAdjacentPosts(page.value.relativePath));
 /** 上一篇文章 */
-const prev = computed(() => {
-  const idx = currentIndex.value;
-  return idx > 0 ? postsStore.posts[idx - 1] : null;
-});
-
+const prev = computed(() => adjacent.value.prev);
 /** 下一篇文章 */
-const next = computed(() => {
-  const idx = currentIndex.value;
-  return idx >= 0 && idx < postsStore.posts.length - 1 ? postsStore.posts[idx + 1] : null;
-});
-
-/**
- * 通过 VitePress SPA 路由切换至相邻文章
- * @param event - 点击事件
- * @param url - 目标文章地址
- */
-function handleNavClick(event: MouseEvent, url: string): void {
-  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
-    return;
-  }
-  event.preventDefault();
-  void router.go(url);
-}
+const next = computed(() => adjacent.value.next);
 </script>
 
 <template>
@@ -107,7 +27,7 @@ function handleNavClick(event: MouseEvent, url: string): void {
       variant="filled"
       actionable
       :href="prev.url"
-      @click="handleNavClick($event, prev.url)"
+      @click="navigateSpa($event, prev.url, router)"
     >
       <div class="card-inner">
         <span class="label">
@@ -124,7 +44,7 @@ function handleNavClick(event: MouseEvent, url: string): void {
       variant="filled"
       actionable
       :href="next.url"
-      @click="handleNavClick($event, next.url)"
+      @click="navigateSpa($event, next.url, router)"
     >
       <div class="card-inner">
         <span class="label">

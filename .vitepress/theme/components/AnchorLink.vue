@@ -2,6 +2,7 @@
 import { useClipboard } from "@vueuse/core";
 import { showSnackbar } from "../utils/snackbar";
 
+/** 标题锚点链接组件属性 */
 interface Props {
   /** 锚点链接地址 */
   href: string;
@@ -11,11 +12,10 @@ interface Props {
   className?: string;
 }
 
-const props = withDefaults(defineProps<Props>(), {
-  symbol: "link",
-  className: "",
-});
+/** 解构后的响应式属性 */
+const { href, symbol = "link", className = "" } = defineProps<Props>();
 
+/** 剪贴板写入方法 */
 const { copy } = useClipboard();
 
 /**
@@ -24,7 +24,7 @@ const { copy } = useClipboard();
  */
 async function handleClick(event: MouseEvent): Promise<void> {
   event.preventDefault();
-  const anchorId = props.href.startsWith("#") ? props.href : `#${props.href}`;
+  const anchorId = href.startsWith("#") ? href : `#${href}`;
   const fullUrl = `${window.location.origin}${window.location.pathname}${anchorId}`;
   await copy(fullUrl);
   await showSnackbar("标题链接已复制");
