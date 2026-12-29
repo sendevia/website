@@ -9,7 +9,6 @@ import AnchorLink from "./components/AnchorLink.vue";
 import AppBar from "./components/AppBar.vue";
 import ArticleMasonry from "./components/ArticleMasonry.vue";
 import MaterialButton from "./components/MaterialButton.vue";
-import Card from "./components/Card.vue";
 import Footer from "./components/Footer.vue";
 import Header from "./components/Header.vue";
 import ImageViewer from "./components/ImageViewer.vue";
@@ -34,7 +33,6 @@ export default {
     app.component("Header", Header);
     app.component("ImageViewer", ImageViewer);
     app.component("MaterialButton", MaterialButton);
-    app.component("MaterialCard", Card);
     app.component("MaterialInput", Input);
     app.component("NavBar", NavBar);
     app.component("PageIndicator", PageIndicator);

@@ -1,11 +1,15 @@
 <script setup lang="ts">
-import { computed, ref, watch, nextTick } from "vue";
-import { useBreakpoints, onClickOutside, useSorted } from "@vueuse/core";
+import { computed, ref, watch } from "vue";
+import { useBreakpoints, useSorted } from "@vueuse/core";
+import { useData, useRouter } from "vitepress";
 import { usePostStore, type PostData } from "../stores/posts";
-import { useData } from "vitepress";
 
-const postsStore = usePostStore();
-const { theme } = useData();
+/** 分页器事件明细类型 */
+interface PaginatorPageDetail {
+  pageIndex: number;
+  pageSize: number | "all";
+  length: number;
+}
 
 interface Props {
   /** 预设分类筛选 */
@@ -22,50 +26,32 @@ const props = withDefaults(defineProps<Props>(), {
   showPagination: true,
 });
 
-/** 设置面板是否打开 */
-const isSettingsOpen = ref(false);
-/** 设置面板的 DOM 引用 */
-const settingsPanelRef = ref<HTMLElement | null>(null);
-/** 触发按钮的 DOM 引用 */
-const settingsTriggerRef = ref<HTMLElement | null>(null);
-/** 选中的分类（单选，空字符串代表全部） */
-const selectedCategory = ref(props.presetCategory);
-/** 选中的标签（多选，空数组代表全部） */
-const selectedTags = ref<string[]>([]);
-/** 排序字段: `date` | `title` */
-const sortField = ref<"date" | "title">("date");
-/** 排序方向: `desc` (降序/Z-A) | `asc` (正序/A-Z) */
-const sortOrder = ref<"desc" | "asc">("desc");
-/** 默认每页文章数量 */
-const pageSize = ref(20);
-/** 下拉框可选择的每页文章数量 */
-const pageSizeOptions = [20, 40, 60, 100];
-/** 当前页 */
-const currentPage = ref(1);
-/** 页码跳转输入框的引用 */
-const pageInputRef = ref<HTMLInputElement | null>(null);
-/** 是否正在编辑页码 */
-const isEditingPage = ref(false);
-/** 编辑时的临时页码绑定值 */
-const inputPageNum = ref<number | "">("");
+const postsStore = usePostStore();
+const { theme } = useData();
+const router = useRouter();
 
-/**
- * 监听排序字段变化，自动调整排序方向
- * 标题：默认正序 (A-Z)
- * 时间：默认倒序 (最新在前)
- */
-watch(sortField, (val) => {
-  if (val === "title") {
-    sortOrder.value = "asc";
-  } else {
-    sortOrder.value = "desc";
-  }
+/** 可选每页数量 */
+const PAGE_SIZE_OPTIONS = [20, 40, 60, 100] as const;
+
+/** 设置弹窗引用 */
+const settingsDialogEl = ref<(HTMLElement & { show: () => void; hide: () => void }) | null>(null);
+/** 选中的分类（空字符串表示全部） */
+const selectedCategory = ref(props.presetCategory);
+/** 选中的标签（多选） */
+const selectedTags = ref<string[]>([]);
+/** 排序字段 */
+const sortField = ref<"date" | "title">("date");
+/** 排序方向 */
+const sortOrder = ref<"desc" | "asc">("desc");
+/** 每页展示数量 */
+const pageSize = ref<number>(20);
+/** 当前页码（1-based） */
+const currentPage = ref(1);
+
+watch(sortField, (field) => {
+  sortOrder.value = field === "title" ? "asc" : "desc";
 });
 
-/**
- * 监听筛选或排序条件变化
- * 重置页码
- */
 watch(
   [pageSize, selectedCategory, selectedTags, sortField, sortOrder],
   () => {
@@ -74,7 +60,7 @@ watch(
   { deep: true },
 );
 
-/** 响应式断点配置 */
+/** 响应式瀑布流列数断点 */
 const breakpoints = useBreakpoints({
   mobile: 600,
   tablet: 840,
@@ -82,393 +68,378 @@ const breakpoints = useBreakpoints({
   large: 1600,
 });
 
-/**
- * 根据屏幕宽度计算当前的列数
- * @returns {number} 列数（挂载前默认为 1）
- */
+/** 当前屏幕宽度对应的瀑布流列数 */
 const columnCount = computed(() => {
   if (breakpoints.greaterOrEqual("large").value) return 4;
-  if (breakpoints.greaterOrEqual("desktop").value) return 3;
   if (breakpoints.greaterOrEqual("tablet").value) return 3;
   if (breakpoints.greaterOrEqual("mobile").value) return 2;
   return 1;
 });
 
-/**
- * 获取仅经过筛选（未排序）的文章列表
- * 筛选分类和标签
- */
+/** 经过分类与标签筛选后的文章列表 */
 const filteredRawList = computed(() => {
   let posts = [...(postsStore.posts || [])];
-
-  // 分类筛选
   if (selectedCategory.value) {
-    posts = posts.filter((p) => p.categories.includes(selectedCategory.value));
+    posts = posts.filter((post) => post.categories.includes(selectedCategory.value));
   }
-
-  // 标签筛选
   if (selectedTags.value.length > 0) {
-    posts = posts.filter((p) => {
-      return selectedTags.value.every((tag) => p.tags.includes(tag));
-    });
+    posts = posts.filter((post) => selectedTags.value.every((tag) => post.tags.includes(tag)));
   }
-
   return posts;
 });
 
-/**
- * 获取当前分类下的文章标签
- * 如果当前有选中的分类，则只返回该分类下的文章所出现的标签
- */
+/** 当前分类范围下可用的标签集合 */
 const currentCategoryTags = computed(() => {
-  if (!selectedCategory.value) {
-    return postsStore.allTags;
-  }
-
+  if (!selectedCategory.value) return postsStore.allTags;
   const tagSet = new Set<string>();
-  postsStore.posts.forEach((post) => {
+  for (const post of postsStore.posts) {
     if (post.categories.includes(selectedCategory.value)) {
-      post.tags.forEach((tag) => tagSet.add(tag));
+      for (const tag of post.tags) {
+        tagSet.add(tag);
+      }
     }
-  });
-
+  }
   return Array.from(tagSet);
 });
 
-/**
- * 判断是否有预设分类
- * 如果有预设分类，则分类section应该隐藏
- */
-const hasPresetCategory = computed(() => {
-  return props.presetCategory !== "";
+/** 是否已通过外部属性锁定分类 */
+const hasPresetCategory = computed(() => props.presetCategory !== "");
+
+/** 当前启用的筛选条件总数 */
+const activeFilterCount = computed(() => {
+  let count = selectedTags.value.length;
+  if (!hasPresetCategory.value && selectedCategory.value) count += 1;
+  return count;
 });
 
-/**
- * 对筛选后的列表进行排序
- * 根据 sortField 和 sortOrder 排序
- */
+/** 排序后的文章列表 */
 const sortedArticlesList = useSorted(filteredRawList, (a, b) => {
-  let comparison = 0;
-
-  if (sortField.value === "date") {
-    // 时间比较
-    comparison = new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime();
-  } else {
-    // 标题比较
-    comparison = String(a.title).localeCompare(String(b.title));
-  }
-
-  // 处理正序/倒序
+  const comparison =
+    sortField.value === "date"
+      ? new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+      : String(a.title).localeCompare(String(b.title));
   return sortOrder.value === "asc" ? comparison : -comparison;
 });
 
-/**
- * 点击外部关闭面板
- * 忽略点击触发按钮本身，防止点击按钮时立即关闭
- */
-onClickOutside(
-  settingsPanelRef,
-  () => {
-    isSettingsOpen.value = false;
-  },
-  { ignore: [settingsTriggerRef] },
-);
-
-/** 计算总页数 */
-const totalPages = computed(() => {
-  const count = Math.ceil(sortedArticlesList.value.length / pageSize.value);
-  return count > 0 ? count : 1;
-});
-
-/** 计算每页显示的文章（基于排序后的列表） */
+/** 当前页展示的文章切片 */
 const displayArticles = computed(() => {
-  if (!props.showPagination) {
-    return sortedArticlesList.value;
-  }
-
+  if (!props.showPagination) return sortedArticlesList.value;
   const start = (currentPage.value - 1) * pageSize.value;
-  const end = start + pageSize.value;
-  return sortedArticlesList.value.slice(start, end);
+  return sortedArticlesList.value.slice(start, start + pageSize.value);
 });
 
-/**
- * 将文章数据分配到不同的列数组中
- * @returns {PostData[][]} 瀑布流分组数据
- */
+/** 按列分配后的瀑布流文章分组 */
 const masonryGroups = computed(() => {
   const count = columnCount.value;
   const groups: PostData[][] = Array.from({ length: count }, () => []);
-
   displayArticles.value.forEach((item, index) => {
     groups[index % count].push(item);
   });
-
   return groups;
 });
 
 /**
- * 获取逻辑序号
- * @param colIndex 列索引
- * @param rowIndex 行索引
+ * 计算卡片的视觉序号（用于交错入场动画延迟）
+ * @param colIndex - 列索引
+ * @param rowIndex - 行索引
  */
-const getLogicIndex = (colIndex: number, rowIndex: number): number => {
+function getLogicIndex(colIndex: number, rowIndex: number): number {
   return rowIndex * columnCount.value + colIndex;
-};
+}
 
 /**
- * 获取文章展示图
- * @param item 文章数据
+ * 获取文章封面图数组，缺省回退站点默认印象图
+ * @param item - 文章数据
  */
-const getArticleImage = (item: PostData): string[] => {
+function getArticleImage(item: PostData): string[] {
   if (item.impression?.length) return item.impression;
   return theme.value?.defaultImpression ? [theme.value.defaultImpression] : [];
-};
+}
 
 /**
- * 检查文章是否有下载内容
- * @param item 文章数据
+ * 判断文章是否包含可下载外部资源
+ * @param item - 文章数据
  */
-const hasDownloadableContent = (item: PostData): boolean => {
+function hasDownloadableContent(item: PostData): boolean {
   return (
     Array.isArray(item.external_links) &&
     item.external_links.some((link) => link.type === "download")
   );
-};
+}
+
+/** 打开列表设置弹窗 */
+function openSettings(): void {
+  settingsDialogEl.value?.show();
+}
+
+/** 关闭列表设置弹窗 */
+function closeSettings(): void {
+  settingsDialogEl.value?.hide();
+}
 
 /**
- * 切换页码并滚动到顶部
- * @param page 目标页码
+ * 切换分类筛选（单选）
+ * @param category - 分类名
  */
-const changePage = (page: number) => {
-  if (page < 1 || page > totalPages.value) return;
-  currentPage.value = page;
-  if (typeof window !== "undefined") {
-    const container = document.querySelector(".content-flow");
-    if (container) {
-      (container as HTMLElement).scrollTo({ top: 0, behavior: "smooth" });
-    } else {
-      window.scrollTo({ top: 0, behavior: "smooth" });
-    }
-  }
-};
+function toggleCategory(category: string): void {
+  selectedCategory.value = selectedCategory.value === category ? "" : category;
+  selectedTags.value = [];
+}
 
-/** 激活页码编辑模式 */
-const startEditPage = async () => {
-  inputPageNum.value = currentPage.value;
-  isEditingPage.value = true;
-  await nextTick();
-  pageInputRef.value?.focus();
-};
-
-/** 处理页码输入回车跳转 */
-const handlePageJump = () => {
-  const val = Number(inputPageNum.value);
-  if (!isNaN(val) && val >= 1 && val <= totalPages.value) {
-    changePage(val);
-  }
-  isEditingPage.value = false;
-};
-
-/** 切换分类选择 */
-const toggleCategory = (cat: string) => {
-  selectedCategory.value = selectedCategory.value === cat ? "" : cat;
-  clearTags();
-  isSettingsOpen.value = false;
-};
-
-/** 切换标签选择 (多选) */
-const toggleTag = (tag: string) => {
+/**
+ * 切换标签筛选（多选）
+ * @param tag - 标签名
+ */
+function toggleTag(tag: string): void {
   const index = selectedTags.value.indexOf(tag);
   if (index > -1) {
     selectedTags.value.splice(index, 1);
   } else {
     selectedTags.value.push(tag);
   }
-};
+}
 
-/** 清除所有标签筛选 */
-const clearTags = () => {
+/** 清除全部筛选条件 */
+function clearAllFilters(): void {
+  if (!hasPresetCategory.value) {
+    selectedCategory.value = "";
+  }
   selectedTags.value = [];
-};
+}
 
-/** 清除分类 */
-const clearCategory = () => {
-  selectedCategory.value = "";
-};
+/**
+ * 响应 `m3e-paginator` 的分页事件
+ * @param event - 自定义分页事件
+ */
+function handlePageChange(event: Event): void {
+  const detail = (event as CustomEvent<PaginatorPageDetail>).detail;
+  if (!detail) return;
+  if (typeof detail.pageSize === "number") {
+    pageSize.value = detail.pageSize;
+  }
+  currentPage.value = detail.pageIndex + 1;
+  if (typeof window !== "undefined") {
+    const container = document.querySelector<HTMLElement>(".content-flow");
+    if (container) {
+      container.scrollTo({ top: 0, behavior: "smooth" });
+    } else {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }
+}
+
+/**
+ * 处理卡片点击，站内链接走 VitePress SPA 路由
+ * @param event - 点击事件
+ * @param url - 目标文章地址
+ */
+function handleCardClick(event: MouseEvent, url: string): void {
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) {
+    return;
+  }
+  event.preventDefault();
+  void router.go(url);
+}
 </script>
 
 <template>
-  <div class="ArticleMasonry">
+  <section class="ArticleMasonry" aria-label="文章列表">
     <ClientOnly>
       <div v-if="props.showToolbar" class="toolbar">
-        <div class="filter">
-          <div ref="settingsTriggerRef">
-            <MaterialButton
-              size="s"
-              color="text"
-              icon="page_info"
-              @click="isSettingsOpen = !isSettingsOpen"
-            >
-              列表设置
-            </MaterialButton>
+        <m3e-button variant="tonal" size="small" @click="openSettings">
+          <m3e-icon slot="icon" name="page_info"></m3e-icon>
+          列表设置{{ activeFilterCount > 0 ? ` (${activeFilterCount})` : "" }}
+        </m3e-button>
+
+        <m3e-chip-set v-if="activeFilterCount > 0" class="active-filters">
+          <m3e-input-chip
+            v-if="!hasPresetCategory && selectedCategory"
+            removable
+            @remove="selectedCategory = ''"
+          >
+            <m3e-icon slot="icon" name="category"></m3e-icon>
+            {{ selectedCategory }}
+          </m3e-input-chip>
+          <m3e-input-chip v-for="tag in selectedTags" :key="tag" removable @remove="toggleTag(tag)">
+            <m3e-icon slot="icon" name="tag"></m3e-icon>
+            {{ tag }}
+          </m3e-input-chip>
+        </m3e-chip-set>
+
+        <m3e-dialog ref="settingsDialogEl" class="settings-dialog" dismissible>
+          <span slot="header">列表设置</span>
+
+          <div class="settings-body">
+            <div class="section">
+              <h3 class="section-title">排序</h3>
+              <div class="option-row">
+                <m3e-button-group variant="connected" size="small">
+                  <m3e-button
+                    :variant="sortField === 'date' ? 'filled' : 'tonal'"
+                    @click="sortField = 'date'"
+                  >
+                    <m3e-icon slot="icon" name="acute"></m3e-icon>
+                    时间
+                  </m3e-button>
+                  <m3e-button
+                    :variant="sortField === 'title' ? 'filled' : 'tonal'"
+                    @click="sortField = 'title'"
+                  >
+                    <m3e-icon slot="icon" name="match_case"></m3e-icon>
+                    标题
+                  </m3e-button>
+                </m3e-button-group>
+
+                <m3e-button
+                  variant="outlined"
+                  size="small"
+                  @click="sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'"
+                >
+                  <m3e-icon
+                    slot="icon"
+                    :name="sortOrder === 'asc' ? 'arrow_upward' : 'arrow_downward'"
+                  ></m3e-icon>
+                  {{ sortOrder === "asc" ? "正序" : "倒序" }}
+                </m3e-button>
+              </div>
+            </div>
+
+            <div class="section">
+              <h3 class="section-title">每页显示</h3>
+              <m3e-button-group variant="connected" size="small">
+                <m3e-button
+                  v-for="opt in PAGE_SIZE_OPTIONS"
+                  :key="opt"
+                  :variant="pageSize === opt ? 'filled' : 'tonal'"
+                  @click="pageSize = opt"
+                >
+                  {{ opt }}
+                </m3e-button>
+              </m3e-button-group>
+            </div>
+
+            <div v-if="!hasPresetCategory && postsStore.allCategories.length > 0" class="section">
+              <div class="section-header">
+                <h3 class="section-title">分类</h3>
+                <m3e-button
+                  v-if="selectedCategory"
+                  variant="text"
+                  size="extra-small"
+                  @click="selectedCategory = ''"
+                >
+                  清除
+                </m3e-button>
+              </div>
+              <m3e-filter-chip-set>
+                <m3e-filter-chip
+                  v-for="cat in postsStore.allCategories"
+                  :key="cat"
+                  :value="cat"
+                  :selected="selectedCategory === cat"
+                  @click.prevent="toggleCategory(cat)"
+                >
+                  {{ cat }}
+                </m3e-filter-chip>
+              </m3e-filter-chip-set>
+            </div>
+
+            <div v-if="currentCategoryTags.length > 0" class="section">
+              <div class="section-header">
+                <h3 class="section-title">标签</h3>
+                <m3e-button
+                  v-if="selectedTags.length > 0"
+                  variant="text"
+                  size="extra-small"
+                  @click="selectedTags = []"
+                >
+                  清除
+                </m3e-button>
+              </div>
+              <m3e-filter-chip-set multi>
+                <m3e-filter-chip
+                  v-for="tag in currentCategoryTags"
+                  :key="tag"
+                  :value="tag"
+                  :selected="selectedTags.includes(tag)"
+                  @click.prevent="toggleTag(tag)"
+                >
+                  {{ tag }}
+                </m3e-filter-chip>
+              </m3e-filter-chip-set>
+            </div>
           </div>
 
-          <Transition name="expand" mode="out-in">
-            <aside v-if="isSettingsOpen" class="panel">
-              <div ref="settingsPanelRef" class="container">
-                <div class="section">
-                  <div class="section-header">
-                    <h6>排序</h6>
-                  </div>
-                  <div class="page-size-options">
-                    <MaterialButton
-                      :color="sortField === 'date' ? 'filled' : 'tonal'"
-                      size="s"
-                      class="group horizontal"
-                      icon="acute"
-                      @click="sortField = 'date'"
-                    >
-                      时间
-                    </MaterialButton>
-                    <MaterialButton
-                      :color="sortField === 'title' ? 'filled' : 'tonal'"
-                      size="s"
-                      class="group horizontal"
-                      icon="match_case"
-                      @click="sortField = 'title'"
-                    >
-                      标题
-                    </MaterialButton>
-                    <div>
-                      <MaterialButton
-                        :icon="sortOrder === 'asc' ? 'arrow_upward' : 'arrow_downward'"
-                        color="tonal"
-                        size="s"
-                        @click="sortOrder = sortOrder === 'asc' ? 'desc' : 'asc'"
-                      >
-                        {{ sortOrder === "asc" ? "正序" : "倒序" }}
-                      </MaterialButton>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="section">
-                  <div class="section-header">
-                    <h6>每页显示</h6>
-                  </div>
-                  <div class="page-size-options">
-                    <MaterialButton
-                      v-for="opt in pageSizeOptions"
-                      :key="opt"
-                      :color="pageSize === opt ? 'filled' : 'tonal'"
-                      :icon="pageSize === opt ? 'check' : ''"
-                      class="group horizontal"
-                      size="s"
-                      @click="pageSize = opt"
-                    >
-                      {{ opt }}
-                    </MaterialButton>
-                  </div>
-                </div>
-
-                <div v-if="!hasPresetCategory" class="section">
-                  <div class="section-header">
-                    <h6>分类 <span v-if="selectedCategory" @click="clearCategory">clear</span></h6>
-                  </div>
-                  <div class="chip-container">
-                    <MaterialButton
-                      v-for="cat in postsStore.allCategories"
-                      :key="cat"
-                      pattern="chip"
-                      variant="filter"
-                      :selected="selectedCategory === cat"
-                      :icon="selectedCategory === cat ? 'check' : ''"
-                      @click="toggleCategory(cat)"
-                    >
-                      {{ cat }}
-                    </MaterialButton>
-                  </div>
-                </div>
-
-                <div class="section">
-                  <div class="section-header">
-                    <h6>标签 <span v-if="selectedTags.length" @click="clearTags">clear</span></h6>
-                  </div>
-                  <div class="chip-container">
-                    <MaterialButton
-                      v-for="tag in currentCategoryTags"
-                      :key="tag"
-                      pattern="chip"
-                      variant="filter"
-                      :selected="selectedTags.includes(tag)"
-                      :icon="selectedTags.includes(tag) ? 'check' : ''"
-                      @click="toggleTag(tag)"
-                    >
-                      {{ tag }}
-                    </MaterialButton>
-                  </div>
-                </div>
-              </div>
-            </aside>
-          </Transition>
-        </div>
+          <div slot="actions">
+            <m3e-button v-if="activeFilterCount > 0" variant="text" @click="clearAllFilters">
+              重置筛选
+            </m3e-button>
+            <m3e-button variant="filled" @click="closeSettings">完成</m3e-button>
+          </div>
+        </m3e-dialog>
       </div>
 
       <div class="masonry-wrapper">
-        <div v-if="displayArticles.length === 0" class="empty-state">
-          <span class="icon">filter_list_off</span>
-          <p class="label">没有找到匹配的文章</p>
+        <div v-if="displayArticles.length === 0" class="empty-state" role="status">
+          <m3e-icon class="empty-icon" name="filter_list_off"></m3e-icon>
+          <p class="empty-label">没有找到匹配的文章</p>
         </div>
+
         <div v-for="(column, colIndex) in masonryGroups" :key="colIndex" class="masonry-column">
-          <MaterialCard
+          <m3e-card
             v-for="(item, rowIndex) in column"
             :key="item.id"
-            :title="item.title"
-            :description="item.description"
-            :date="item.date"
-            :impression="getArticleImage(item)"
+            variant="outlined"
+            actionable
             :href="item.url"
-            :downloadable="hasDownloadableContent(item)"
-            :draft="item.draft"
-            :tabindex="getLogicIndex(colIndex, rowIndex) + 1"
+            class="article-card"
             :style="{ '--delay': getLogicIndex(colIndex, rowIndex) }"
-            variant="feed"
-            size="m"
-            color="outlined"
-            class="entrance"
-          />
+            @click="handleCardClick($event, item.url)"
+          >
+            <div class="card-media">
+              <div class="tips-container">
+                <span v-if="item.draft" class="tip draft">草稿</span>
+                <span v-if="item.date" class="tip date">{{ item.date }}发布</span>
+                <span v-if="hasDownloadableContent(item)" class="tip download">可下载资源</span>
+              </div>
+              <div v-if="getArticleImage(item).length > 0" class="image-container">
+                <img
+                  v-for="(imgUrl, imgIndex) in getArticleImage(item).slice(0, 2)"
+                  :key="imgIndex"
+                  :src="imgUrl"
+                  :alt="`${item.title} 封面 ${imgIndex + 1}`"
+                  loading="lazy"
+                />
+              </div>
+            </div>
+
+            <div slot="content" class="card-body">
+              <h4 class="card-title">{{ item.title }}</h4>
+              <p v-if="item.description" class="card-desc">{{ item.description }}</p>
+            </div>
+          </m3e-card>
         </div>
       </div>
 
-      <div v-if="props.showPagination && totalPages > 1" class="page-navigator">
-        <MaterialButton
-          :disabled="currentPage === 1"
-          :color="currentPage === 1 ? 'text' : 'filled'"
-          @click="changePage(currentPage - 1)"
-          >{{ currentPage === 1 ? "第一页喽" : "上一页" }}</MaterialButton
-        >
-        <div @click="startEditPage" class="page-info-wrapper" title="点击跳转页码">
-          <p v-if="!isEditingPage" class="page-info-text">{{ currentPage }} / {{ totalPages }}</p>
-          <input
-            v-else
-            ref="pageInputRef"
-            v-model="inputPageNum"
-            @keydown.enter="handlePageJump"
-            @blur="isEditingPage = false"
-            type="text"
-            min="1"
-            class="page-jump-input"
-          />
-        </div>
-        <MaterialButton
-          :disabled="currentPage === totalPages"
-          :color="currentPage === totalPages ? 'text' : 'filled'"
-          @click="changePage(currentPage + 1)"
-          >{{ currentPage === totalPages ? "全都看完啦" : "下一页" }}</MaterialButton
-        >
+      <div
+        v-if="props.showPagination && sortedArticlesList.length > pageSize"
+        class="page-navigator"
+      >
+        <m3e-paginator
+          :length="sortedArticlesList.length"
+          :page-index="currentPage - 1"
+          :page-size="pageSize"
+          page-sizes="20,40,60,100"
+          items-per-page-label="每页显示"
+          first-page-label="第一页"
+          previous-page-label="上一页"
+          next-page-label="下一页"
+          last-page-label="最后一页"
+          show-first-last-buttons
+          @page="handlePageChange"
+        ></m3e-paginator>
       </div>
     </ClientOnly>
-  </div>
+  </section>
 </template>
 
 <style lang="scss" scoped>
