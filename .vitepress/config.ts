@@ -27,7 +27,7 @@ export default defineConfig<ThemeConfig>({
   srcExclude: ["AGENTS.md"],
   markdown: {
     attrs: {
-      allowedAttributes: ["id", "class"],
+      allowed: ["id", "class"],
     },
     cjkFriendlyEmphasis: true,
     codeCopyButtonTitle: "复制代码",
@@ -43,7 +43,7 @@ export default defineConfig<ThemeConfig>({
       md.use(tasklist, { label: true });
     },
     image: {
-      lazyLoading: true,
+      lazyLoad: true,
     },
     lineNumbers: false,
     theme: "material-theme",

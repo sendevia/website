@@ -10,28 +10,28 @@ export function sectionWrapper(mdit: MarkdownIt): void {
     const newTokens: MarkdownIt.Token[] = [];
     let inSection = false;
 
+    /** 创建 section 闭合 token */
+    const createSectionCloseToken = (): MarkdownIt.Token =>
+      new state.Token("section_wrapper_close", "section", -1);
+
+    /** 创建带有 headline-block 类名的 section 开始 token */
+    const createSectionOpenToken = (): MarkdownIt.Token => {
+      const openToken = new state.Token("section_wrapper_open", "section", 1);
+      openToken.attrSet("class", "headline-block");
+      return openToken;
+    };
+
     for (let i = 0; i < tokens.length; i++) {
       const token = tokens[i];
 
       if (token.type === "heading_open" && token.level === 0) {
         // 如果已经在 section 中，先关闭前一个 section
         if (inSection) {
-          newTokens.push({
-            type: "section_wrapper_close",
-            tag: "section",
-            nesting: -1,
-            level: 0,
-          });
+          newTokens.push(createSectionCloseToken());
         }
 
         // 打开新的 section
-        newTokens.push({
-          type: "section_wrapper_open",
-          tag: "section",
-          nesting: 1,
-          attrs: [["class", "headline-block"]],
-          level: 0,
-        });
+        newTokens.push(createSectionOpenToken());
 
         newTokens.push(token);
         inSection = true;
@@ -45,12 +45,7 @@ export function sectionWrapper(mdit: MarkdownIt): void {
 
     // 如果循环结束后仍在 section 中，关闭最后一个 section
     if (inSection) {
-      newTokens.push({
-        type: "section_wrapper_close",
-        tag: "section",
-        nesting: -1,
-        level: 0,
-      });
+      newTokens.push(createSectionCloseToken());
     }
 
     state.tokens = newTokens;
