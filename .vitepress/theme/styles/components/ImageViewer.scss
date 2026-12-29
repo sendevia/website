@@ -23,10 +23,11 @@
     z-index: 3;
 
     .counter {
-      @include Mixin.typescale-style("label-medium");
+      @include Mixin.typescale-style("label-large");
 
       padding-inline: 8px;
-      color: var(--md-sys-color-on-surface-variant);
+      color: var(--md-sys-color-on-surface);
+      white-space: nowrap;
     }
   }
 
