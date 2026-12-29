@@ -9,7 +9,6 @@ import { usePostStore } from "../stores/posts";
 import { isClient } from "../utils/env";
 import { useScreenWidth } from "../composables/useScreenWidth";
 import ArticleLayout from "./Article.vue";
-import ComponentsLayout from "./Components.vue";
 import NotFoundLayout from "./NotFound.vue";
 import ToolsLayout from "./Tools.vue";
 import SearchOverlay from "../components/SearchOverlay.vue";
@@ -26,7 +25,6 @@ const { isAboveBreakpoint } = useScreenWidth();
 /** 布局映射表 */
 const layoutMap = {
   article: ArticleLayout,
-  components: ComponentsLayout,
   tools: ToolsLayout,
 } as const;
 
