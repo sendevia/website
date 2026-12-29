@@ -35,6 +35,8 @@
         text-align: center;
 
         h3 {
+          @include Mixin.typescale-style("headline-small");
+
           @keyframes avatar-box-h3 {
             0% {
               opacity: 0;
@@ -71,13 +73,9 @@
           background-color: var(--md-sys-color-primary-container);
           overflow: hidden;
           transition:
-            color var(--md-sys-motion-spring-slow-effect-duration)
-              var(--md-sys-motion-spring-slow-effect),
-            background-color var(--md-sys-motion-spring-slow-effect-duration)
-              var(--md-sys-motion-spring-slow-effect);
-          animation: avatar-box-h3 var(--md-sys-motion-spring-slow-spatial-duration)
-            var(--md-sys-motion-spring-slow-spatial)
-            var(--md-sys-motion-spring-fast-spatial-duration) both;
+            color var(--md-sys-motion-spring-slow-effects),
+            background-color var(--md-sys-motion-spring-slow-effects);
+          animation: avatar-box-h3 var(--md-sys-motion-spring-slow-spatial) 350ms both;
           transform-origin: 0 0;
         }
 
@@ -151,6 +149,13 @@
           text-align: center;
           word-break: keep-all;
         }
+
+        h4 {
+          @include Mixin.typescale-style("title-large");
+
+          color: var(--md-sys-color-on-surface-variant);
+          text-align: center;
+        }
       }
     }
 
@@ -215,23 +220,20 @@
 
   @media screen and (width <= 840px) {
     grid-template-columns: 0 auto;
-    grid-template-rows: auto 64px;
+    grid-template-rows: auto max-content;
   }
 }
 
 .layout-enter-active {
   transition:
-    opacity var(--md-sys-motion-spring-fast-effect-duration) var(--md-sys-motion-spring-fast-effect),
-    transform var(--md-sys-motion-spring-fast-spatial-duration)
-      var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-duration-short1);
+    opacity var(--md-sys-motion-spring-fast-effects),
+    transform var(--md-sys-motion-spring-fast-spatial) var(--md-sys-motion-duration-short1);
 }
 
 .layout-leave-active {
   transition:
-    opacity var(--md-sys-motion-spring-default-effect-duration)
-      var(--md-sys-motion-spring-default-effect),
-    transform var(--md-sys-motion-spring-fast-spatial-duration)
-      var(--md-sys-motion-spring-fast-spatial);
+    opacity var(--md-sys-motion-spring-default-effects),
+    transform var(--md-sys-motion-spring-fast-spatial);
 }
 
 .layout-enter-from,

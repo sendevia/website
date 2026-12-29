@@ -1,24 +1,25 @@
 @use "Mixin";
 @use "Tokens";
 
-* {
-  box-sizing: border-box;
-  transition: background-color var(--md-sys-motion-spring-default-effect-duration)
-    var(--md-sys-motion-spring-default-effect);
+@font-face {
+  font-family: "Material Symbols Outlined";
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: swap;
+  src: url("/assets/fonts/MaterialSymbolsOutlined.woff2") format("woff2");
+}
 
-  &::after,
-  &::before {
-    transition: background-color var(--md-sys-motion-spring-default-effect-duration)
-      var(--md-sys-motion-spring-default-effect);
-  }
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
 }
 
 :root {
-  font-size: 1px;
+  font-family: var(--via-font-family);
   hyphens: auto;
   font-synthesis: none;
   text-rendering: optimizelegibility;
-  scrollbar-color: var(--md-sys-color-secondary) transparent;
   -moz-osx-font-smoothing: grayscale;
   -webkit-font-smoothing: antialiased;
   -webkit-tap-highlight-color: transparent;
@@ -31,6 +32,7 @@ body {
   width: 100%;
   height: 100%;
   color: var(--md-sys-color-on-surface);
+  font-family: var(--via-font-family);
   background-color: var(--md-sys-color-surface-container-lowest);
   overflow: hidden;
 
@@ -62,52 +64,16 @@ body {
   z-index: 0;
   width: 100%;
   height: 100%;
-  touch-action: none;
-
-  [disabled] {
-    box-shadow: none;
-    pointer-events: none;
-  }
 }
 
-$typescale-map: (
-  a: "body-large",
-  caption: "title-medium",
-  h1: "headline-large",
-  h2: "headline-medium",
-  h3: "headline-small",
-  h4: "title-large",
-  h5: "title-medium",
-  h6: "title-small",
-  p: "body-large",
-  pre: "body-large",
-  span: "body-large",
-  thead: "body-large",
-  tbody: "body-large",
-);
-
-@each $selector, $style in $typescale-map {
-  #{$selector} {
-    @include Mixin.typescale-style($style);
-
-    margin: 0;
-  }
-}
-
-a {
-  display: inline-block;
-  width: max-content;
-  height: max-content;
-  color: var(--md-sys-color-primary);
-  letter-spacing: 0;
-  text-decoration: underline solid;
-  text-underline-offset: 6px;
-
-  code {
-    color: var(--md-sys-color-inverse-primary) !important;
-    font-weight: bold;
-    text-decoration: underline;
-  }
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+p {
+  margin: 0;
 }
 
 abbr {
@@ -139,13 +105,17 @@ table {
   }
 
   caption {
-    font-variation-settings: "wght" 700;
+    @include Mixin.typescale-style("title-medium");
+
     padding: 16px 0;
+    font-variation-settings: "wght" 700;
   }
 
   thead {
-    font-variation-settings: "wght" 700;
+    @include Mixin.typescale-style("body-large");
+
     white-space: nowrap;
+    font-variation-settings: "wght" 700;
 
     tr th {
       text-transform: capitalize;
@@ -154,6 +124,8 @@ table {
   }
 
   tbody {
+    @include Mixin.typescale-style("body-large");
+
     img {
       max-width: 375px;
     }
@@ -196,4 +168,15 @@ table {
   height: 0;
   white-space: nowrap;
   overflow: hidden;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
 }
