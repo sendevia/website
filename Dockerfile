@@ -15,7 +15,6 @@ WORKDIR /app
 
 # 优先安装依赖以充分利用层缓存。
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
-COPY patches ./patches
 RUN pnpm install --frozen-lockfile
 
 # 复制项目源码与完整 .git 目录并构建静态站点。

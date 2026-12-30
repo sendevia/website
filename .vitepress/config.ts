@@ -1,12 +1,14 @@
 import { defineConfig } from "vitepress";
+import type { ThemeConfig } from "@sendevia/vitepress-theme";
+import baseConfig from "@sendevia/vitepress-theme/config";
 import packageJson from "../package.json" with { type: "json" };
 
-import type { ThemeConfig } from "./theme/types/theme.ts";
-import { registerMarkdownPlugins } from "./markdown/index.ts";
+/** 站点当前版本号 */
+const siteVersion = packageJson.version || "0.0.0";
 
 export default defineConfig<ThemeConfig>({
+  extends: baseConfig,
   base: "/",
-  cleanUrls: true,
   rewrites: {
     "posts/index.md": "index.md",
     "posts/tools/index.md": "tools/index.md",
@@ -16,82 +18,11 @@ export default defineConfig<ThemeConfig>({
   titleTemplate: ":title",
   description: "随便写写的博客",
   srcExclude: ["AGENTS.md"],
-  markdown: {
-    attrs: {
-      allowed: ["id", "class"],
-    },
-    cjkFriendlyEmphasis: true,
-    codeCopyButton: {
-      tooltipText: "复制代码",
-      copiedText: "已复制",
-    },
-    config(md) {
-      registerMarkdownPlugins(md);
-    },
-    image: {
-      lazyLoad: true,
-    },
-    lineNumbers: false,
-    theme: "material-theme",
-    codeTransformers: [
-      {
-        pre(node) {
-          node.properties.tabindex = "0";
-          node.properties.role = "region";
-          node.properties["aria-label"] = "代码块";
-        },
-      },
-    ],
-    math: true,
-  },
-  head: [
-    ["meta", { name: "color-scheme", content: "light dark" }],
-    [
-      "script",
-      {},
-      `(()=>{try{var m=document.cookie.match(/(?:^|; )theme_preference=([^;]*)/);var p=m?decodeURIComponent(m[1]):"auto";var d=p==="dark"||(p!=="light"&&window.matchMedia("(prefers-color-scheme: dark)").matches);var r=document.documentElement;r.classList.add(d?"dark":"light");r.style.colorScheme=d?"dark":"light";}catch(_){}})();`,
-    ],
-    ["noscript", {}, `<style>.SplashScreen{display:none!important;}</style>`],
-    [
-      "link",
-      {
-        rel: "preload",
-        href: "/assets/fonts/MaterialSymbolsOutlined.woff2",
-        as: "font",
-        type: "font/woff2",
-        crossorigin: "anonymous",
-      },
-    ],
-    ["link", { rel: "preconnect", href: "https://fonts.googleapis.com" }],
-    ["link", { rel: "preconnect", href: "https://fonts.gstatic.com", crossorigin: "" }],
-    [
-      "link",
-      {
-        href: "https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@200..800&display=swap",
-        rel: "stylesheet",
-      },
-    ],
-    [
-      "link",
-      {
-        href: "https://fonts.googleapis.com/css2?family=Google+Sans+Flex:opsz,wght@6..144,1..1000&display=swap",
-        rel: "stylesheet",
-      },
-    ],
-    [
-      "link",
-      {
-        href: "https://fonts.googleapis.com/css2?family=Cascadia+Code:ital,wght@0,200..700;1,200..700&display=swap",
-        rel: "stylesheet",
-      },
-    ],
-  ],
-  lastUpdated: true,
   themeConfig: {
     defaultColor: "#39c5bb",
     defaultImpression: "/assets/images/121337686_p0.webp",
-    siteVersion: packageJson.version || "0.0.0",
-    navSegment: [
+    siteVersion,
+    nav: [
       {
         text: "首页",
         icon: "home",
@@ -113,12 +44,30 @@ export default defineConfig<ThemeConfig>({
         link: "/tools/",
       },
     ],
-  } satisfies ThemeConfig,
-  vue: {
-    template: {
-      compilerOptions: {
-        isCustomElement: (tag) => tag.startsWith("m3e-"),
+    home: {
+      avatar: "/assets/images/avatar_transparent.webp",
+      title: "欢迎访问 sendevia 的小站",
+      subtitle: "这是一个随便写写的博客",
+    },
+    footer: {
+      themeCredit: {
+        text: "sendevia's material theme",
+        link: "https://github.com/sendevia/sendevia-material-theme",
       },
+      version: {
+        text: siteVersion,
+        link: `https://github.com/sendevia/website/releases/tag/${siteVersion}`,
+      },
+      items: [
+        {
+          text: "黑ICP备2024016516号",
+          link: "https://beian.miit.gov.cn/",
+        },
+        {
+          text: "黑公网安备23020002230215号",
+          link: "https://beian.mps.gov.cn/#/query/webSearch?code=23020002230215",
+        },
+      ],
     },
   },
   vite: {

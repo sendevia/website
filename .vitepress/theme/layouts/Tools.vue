@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import Header from "../components/Header.vue";
+import { Header } from "@sendevia/vitepress-theme";
 import ToolCard from "../components/tools/ToolCard.vue";
 </script>
 

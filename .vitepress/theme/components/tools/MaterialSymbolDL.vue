@@ -1,8 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, useId, watch } from "vue";
 import { useClipboard, useLocalStorage, useStyleTag } from "@vueuse/core";
-import type { M3eValueInputElement } from "../../types";
-import { showSnackbar } from "../../utils/snackbar";
+import { showSnackbar, type M3eValueInputElement } from "@sendevia/vitepress-theme";
 
 /** Google Fonts Material Symbols 基础地址 */
 const BASE_FONT_URL =

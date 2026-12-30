@@ -632,22 +632,22 @@ const line4 = 'This is line 4'
 **输入**
 
 ```md
-<<< @/.vitepress/theme/layouts/Article.vue{2}
+<<< @/.vitepress/theme/layouts/Tools.vue{2}
 ```
 
 **Code file**
 
-<<< @/.vitepress/theme/layouts/Article.vue
+<<< @/.vitepress/theme/layouts/Tools.vue
 
 **输出**
 
-<<< @/.vitepress/theme/layouts/Article.vue{2}
+<<< @/.vitepress/theme/layouts/Tools.vue{2}
 
 ::: tip
 `@` 的值对应于源代码根目录，默认情况下是 VitePress 项目根目录，除非配置了 `srcDir`。或者也可以从相对路径导入：
 
 ```md
-<<< ../theme/layouts/Article.vue
+<<< ../theme/layouts/Tools.vue
 ```
 
 <!-- :::

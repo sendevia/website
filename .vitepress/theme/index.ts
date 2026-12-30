@@ -1,18 +1,14 @@
 import type { Theme } from "vitepress";
-import { createPinia } from "pinia";
+import MaterialTheme, { registerLayouts } from "@sendevia/vitepress-theme";
 
-import Default from "./layouts/Default.vue";
-import NotFound from "./layouts/NotFound.vue";
-import AnchorLink from "./components/AnchorLink.vue";
-import { registerM3eComponents } from "./utils/m3e";
+import ToolsLayout from "./layouts/Tools.vue";
 
-/** VitePress 自定义主题入口 */
+/** 继承独立主题并注册站点专属工具箱布局 */
 export default {
-  Layout: Default,
-  NotFound,
-  async enhanceApp({ app }) {
-    app.use(createPinia());
-    await registerM3eComponents();
-    app.component("AnchorLink", AnchorLink);
+  extends: MaterialTheme,
+  enhanceApp({ app }) {
+    registerLayouts(app, {
+      tools: ToolsLayout,
+    });
   },
 } satisfies Theme;

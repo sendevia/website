@@ -2,47 +2,22 @@
 
 ## 架构
 
-这是一个基于 **VitePress 2** 与 **Material 3 Expressive (`@m3e/web`)** 搭建的个人博客网站。
+这是一个基于 **VitePress 2** 与独立主题包 **`@sendevia/vitepress-theme`**（Material 3 Expressive / `@m3e/web`）搭建的个人博客网站。
 
-技术栈：Vue 3.5+ + VitePress 2 + `@m3e/web` + TypeScript + VueUse 15 + Pinia 4 + SCSS（配套 `Stylelint`、`Oxlint`、`Prettier`）
+技术栈：Vue 3.5+ + VitePress 2 + `@sendevia/vitepress-theme`（`@m3e/web` + Pinia 4）+ TypeScript + VueUse 15 + SCSS（配套 `Stylelint`、`Oxlint`、`Prettier`）
 
 - **每个变量/函数都需要简短的 TSDoc 注释**
 - **确保代码简洁无冗余、运行高效、性能优秀并且命名符合项目规范，遵循 Vue SFC 约定与风格编写业务组件**
 - **内容**：位于 `posts/` 目录下的 Markdown 文章，带有 frontmatter。启用简洁 URL，`posts/index.md` 重写为 `/`，`posts/tools/index.md` 重写为 `/tools/`
-- **静态资源**：`public/`（包含本地子集图标字体 `public/assets/fonts/MaterialSymbolsOutlined.woff2` 与文章图片资源）
-- **构建期 Markdown 插件**：位于 `.vitepress/markdown/`，包含 `customAnchor.ts`、`sectionWrapper.ts`、`symbol.ts`、`table.ts` 与统一入口 `index.ts`。全部插件基于 VitePress 导出的 `MarkdownRenderer` 严格类型化（零 `any`），由 `.vitepress/config.ts` 调用 `registerMarkdownPlugins(md)` 注册：
-  - `sectionWrapper.ts`：将顶层标题及其后续内容包裹为 `<section class="headline-block">`
-  - `customAnchor.ts`：生成行内标题锚点与 `AnchorLink` 复制组件
-  - `table.ts`：为表格包裹带键盘滚动能力的 `.table-wrapper`，补充表头 `scope="col"` 并支持 `colspan` / `rowspan`
-  - `symbol.ts`：解析 `%icon_name%` 或 `%icon_name:size%` 行内语法为 `<m3e-icon>`
-  - Shiki 代码块容器在 `.vitepress/config.ts` 中通过 `codeTransformers` 注入 `tabindex="0"`、`role="region"` 与 `aria-label="代码块"`
-- **自定义主题目录**：位于 `.vitepress/theme/`，包含 `layouts/`、`components/`（含工具子目录 `components/tools/`）、`composables/`、`data/`、`stores/`、`styles/`（含 `styles/components/tools/`）、`types/`、`utils/`。主题入口 `.vitepress/theme/index.ts` 仅全局注册 Markdown 注入所需的 `AnchorLink`，其余 SFC 均显式按需导入
-- **工具组件**：位于小写 `.vitepress/theme/components/tools/`（对应样式 `.vitepress/theme/styles/components/tools/`），包含静态元数据注册表 `registry.ts`（导出 `TOOL_REGISTRY`）、`ToolCard.vue` 与 `MaterialSymbolDL.vue`
-- **类型定义**：集中收敛于 `.vitepress/theme/types/`（`theme.ts`、`post.ts`、`m3e.ts`、`index.ts`），统一导出主题配置、文章与搜索结构以及 `@m3e/web` 交互句柄与事件详情类型
-- **数据加载器**：位于 `.vitepress/theme/data/posts.data.ts`，使用 VitePress `createContentLoader` 在构建期提取文章元数据与纯文本搜索索引（`stripMarkdown`），按发布时间倒序输出
-- **UI 组件原则（`@m3e/web` 优先）**：所有基础 Material 3 Expressive 交互组件直接使用 `@m3e/web` 提供的 Web Components（`m3e-*`），禁止重复实现按钮、卡片、输入框、芯片、状态层、弹窗、目录、分页、工具栏、提示条等基础原语。按需在 `.vitepress/theme/utils/m3e.ts` 中通过独立子路径（如 `@m3e/web/button`）客户端异步注册，禁止导入 `@m3e/web/all`
+- **静态资源**：`public/`（包含文章图片、头像与站点 favicon；Material Symbols 图标字体已随 `@sendevia/vitepress-theme` 内置打包）
+- **独立主题与配置继承**：
+  - 主题仓库为 [`sendevia/sendevia-material-theme`](https://github.com/sendevia/sendevia-material-theme)（包名 `@sendevia/vitepress-theme`）
+  - `.vitepress/config.ts` 通过 `extends: baseConfig` 继承 `@sendevia/vitepress-theme/config`（自动注册构建期 Markdown 插件、Shiki 无障碍转换器、首屏防闪烁脚本与 `m3e-*` 自定义元素配置），并通过 `themeConfig: ThemeConfig` 配置导航、首页 Hero、默认色、印象图与页脚备案信息
+  - `.vitepress/theme/index.ts` 通过 `extends: MaterialTheme` 继承主题，并使用 `registerLayouts(app, { tools: ToolsLayout })` 注册站点专属的工具箱布局
+- **站点专属工具组件**：位于 `.vitepress/theme/layouts/Tools.vue` 与小写 `.vitepress/theme/components/tools/`（对应样式 `.vitepress/theme/styles/components/tools/`，通过 `@use "@sendevia/vitepress-theme/styles/Mixin";` 复用主题 Mixin），包含静态元数据注册表 `registry.ts`（导出 `TOOL_REGISTRY`）、`ToolCard.vue` 与 `MaterialSymbolDL.vue`
+- **UI 组件原则（`@m3e/web` 优先）**：所有基础 Material 3 Expressive 交互组件直接使用主题已注册的 `@m3e/web` Web Components（`m3e-*`），禁止重复实现基础原语
 - **组合式工具优先使用 VueUse**：`@vueuse/core` 覆盖绝大多数浏览器与响应式能力，编写底层逻辑前优先查阅 `node_modules/.pnpm/@vueuse+core` 或[官方文档](https://vueuse.org/guide/)
-- **状态管理（Pinia 4）**：位于 `.vitepress/theme/stores/`：
-  - `theme.ts`（`useThemeStore`）：管理动态种子色与明暗主题模式（`auto` / `light` / `dark`），同步 `html.light` / `html.dark`、`document.documentElement.style.colorScheme` 与协调语义色板
-  - `posts.ts`（`usePostsStore`）：以 `shallowRef` 保存不可变文章列表，构建按短链 ID、规范化 URL 与列表下标的 `Map` 索引，提供 O(1) 的短链、路径与相邻文章查询
-  - `search.ts`（`useSearchStore`）：管理全文搜索面板激活状态与查询词
-- **共享组合式函数**：位于 `.vitepress/theme/composables/`：
-  - `useViewport.ts`：基于 `createSharedComposable` 共享视口尺寸、响应式断点与瀑布流列数
-  - `useContentScroll.ts`：基于 `InjectionKey` 提供主滚动容器 `.content-flow` 引用与平滑回顶方法 `scrollToTop`
-  - `useSearchHighlight.ts`：基于 W3C Text Fragments（`#:~:text=`）实现跨页搜索结果关键词高亮定位
-- **主题工具层**：位于 `.vitepress/theme/utils/`：
-  - `date.ts`：缓存原生 `Intl.DateTimeFormat` 与 `Intl.RelativeTimeFormat` 实例，提供本地化日期与相对时间格式化
-  - `cookie.ts`：Cookie 读写封装，默认 `SameSite=Lax`，HTTPS 下自动附加 `Secure`
-  - `navigation.ts`：外链判定、站内路径归一化与普通左键 SPA 导航拦截（`navigateSpa`）
-  - `dialog.ts`：原生 `<dialog closedby="any">` 能力检测与 Safari 轻点外部关闭降级（`attachDialogLightDismiss`）
-  - `colorPalette.ts`：基于 `@material/material-color-utilities` 生成并缓存五组扩展协调语义色（红/蓝/绿/黄/紫）
-  - `env.ts`：客户端环境守卫 `isClient()`
-  - `m3e.ts`：按独立子路径并行异步注册 `@m3e/web` 组件
-  - `phrases.ts`：首页按时段随机问候短语库
-  - `search.ts`：Markdown 纯文本剥离（`stripMarkdown`）与关键词上下文摘录（`extractSnippet`）
-  - `snackbar.ts`：异步调用 `M3eSnackbar` 显示底部轻量提示条
-- **主题与首屏渲染**：`.vitepress/config.ts` 声明 `<meta name="color-scheme" content="light dark">`、字体预加载与首屏内联主题初始化脚本；`layouts/Default.vue` 挂载 `components/SplashScreen.vue` 等待样式与 Web Components 就绪后平滑淡出，并通过 `<Teleport to="body">` 挂载 `<m3e-theme strong-focus>` 自动注入 `--md-sys-*` 系统令牌；`utils/colorPalette.ts` 注入与种子色协调的五组扩展语义色
-- **SSR 兼容**：`.vitepress/config.ts` 已配置 `isCustomElement: (tag) => tag.startsWith("m3e-")`。访问 `window`、`document`、`sessionStorage`、定时器或注册 `m3e-*` 组件时必须使用 `utils/env.ts` 的 `isClient()` 守卫或 `<ClientOnly>` 隔离；文章正文 `<Content />` 保持服务端渲染以确保静态节点正常水合
+- **SSR 兼容**：访问 `window`、`document`、`sessionStorage` 或定时器时必须使用 `@sendevia/vitepress-theme` 导出的 `isClient()` 守卫或 `<ClientOnly>` 隔离；文章正文 `<Content />` 保持服务端渲染以确保静态节点正常水合
 - **SCSS**：样式文件统一位于 `.vitepress/theme/styles/`，与 Vue SFC 分离。根字体遵循标准 `1rem = 16px`
 
 ## `@m3e/web` 与 Vue 协作约定

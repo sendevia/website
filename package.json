@@ -16,23 +16,12 @@
     "typecheck": "vue-tsc --noEmit"
   },
   "dependencies": {
-    "@m3e/web": "^2.17.0",
-    "@material/material-color-utilities": "~0.4.0",
-    "@vue/devtools-api": "^8.2.1",
-    "lit": "^3.3.3",
-    "pinia": "^4.1.1",
-    "tslib": "^2.9.1",
+    "@sendevia/vitepress-theme": "github:sendevia/sendevia-material-theme",
+    "@vueuse/core": "^15.1.0",
     "vue": "^3.5.48"
   },
   "devDependencies": {
-    "@mdit/plugin-align": "^1.1.5",
-    "@mdit/plugin-footnote": "^1.3.0",
-    "@mdit/plugin-img-mark": "^1.1.5",
-    "@mdit/plugin-tab": "^2.1.1",
-    "@mdit/plugin-tasklist": "^1.3.1",
     "@types/node": "^26.6.12",
-    "@vueuse/core": "^15.1.0",
-    "markdown-it-mathjax3": "^4.3.2",
     "oxlint": "^1.100.0",
     "prettier": "^3.10.3",
     "sass-embedded": "^1.109.0",
